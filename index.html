@@ -4,7 +4,7 @@
   ---------------------------------------------------------------------------------------------------------
   1. reads the game file      bigshell.network   (or BIGSHELL.NETWORK) : it is an html document, handled as
                               "bigshell.network.html" while it is being processed
-  2. looks for the patches    parches/hexagon_0 ... parches/hexagon_512   (optional list : parches/manifest.json = {"patches":[0,1,2]})
+  2. looks for the patches    patches/hexagon_0 ... patches/hexagon_512   (optional list : patches/manifest.json = {"patches":[0,1,2]})
   3. applies them in numeric order, then seals the result as  bigshell_network.html  and runs it
 
   PATCH FORMAT  (a patch file is plain JSON, without extension on the server : hexagon_7)
@@ -88,7 +88,7 @@ main{position:relative;z-index:2;height:100%;max-width:880px;margin:0 auto;paddi
 <script>
 (()=>{
 'use strict';
-const CFG={base:['bigshell.network','BIGSHELL.NETWORK','bigshell.network.html','BIGSHELL.NETWORK.html'],dir:'parches/',pre:'hexagon_',max:512,batch:32,hold:2000,out:'bigshell_network.html',fmt:'hexagon-patch/1'};
+const CFG={base:['bigshell.network','BIGSHELL.NETWORK','bigshell.network.html','BIGSHELL.NETWORK.html'],dir:'patches/',pre:'hexagon_',max:512,batch:32,hold:2000,out:'bigshell_network.html',fmt:'hexagon-patch/1'};
 const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search),RAW=Q.has('raw'),HOLD=Q.has('hold'),NOCACHE=Q.has('nocache');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));let T0=performance.now();
 let alive=true,sealed=null;
@@ -138,7 +138,7 @@ function parsePatch(text,n){
   if(!j||j.format!==CFG.fmt||!Array.isArray(j.ops))return null;
   j.n=n;return j}
 async function scan(){
-  /* optional manifest : parches/manifest.json */
+  /* optional manifest : patches/manifest.json */
   const m=await get(CFG.dir+'manifest.json');let list=null;
   if(m.ok){try{const j=JSON.parse(m.text);if(Array.isArray(j.patches))list=j.patches.map(Number).filter(n=>n>=0&&n<=CFG.max)}catch(e){}}
   const out=[];
