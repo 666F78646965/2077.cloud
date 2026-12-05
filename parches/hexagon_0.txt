@@ -1,0 +1,31 @@
+{
+ "format": "hexagon-patch/1",
+ "title": "Assets : images from /img, sounds and music from /audio",
+ "ops": [
+  {
+   "op": "replace",
+   "find": "new T.TextureLoader().load('girl.png',",
+   "with": "new T.TextureLoader().load('img/girl.png',"
+  },
+  {
+   "op": "replace",
+   "find": "function sfx(){try{new Audio('error.mp3')",
+   "with": "function sfx(){try{new Audio('audio/error.mp3')"
+  },
+  {
+   "op": "replace",
+   "find": "function sfxFile(n){try{new Audio(n).play()",
+   "with": "function sfxFile(n){try{new Audio('audio/'+n).play()"
+  },
+  {
+   "op": "replace",
+   "find": "const u='vice_'+n+'.mp3'",
+   "with": "const u='audio/vice_'+n+'.mp3'"
+  },
+  {
+   "op": "replace",
+   "find": "{name:u,url:u,n}",
+   "with": "{name:'vice_'+n+'.mp3',url:u,n}"
+  }
+ ]
+}
