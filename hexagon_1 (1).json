@@ -1,0 +1,60 @@
+{
+ "format": "hexagon-patch/1",
+ "title": "Shell lattice centred on the start platform + sound system (audio/solid, audio/liquid) + wall run (extended HUD)",
+ "ops": [
+  {
+   "op": "replace",
+   "find": "C0=[(CX[0]+CX[1]+CX[2])/3,(CZ[0]+CZ[1]+CZ[2])/3]",
+   "with": "C0=[CX[0],CZ[0]]"
+  },
+  {
+   "op": "append_head",
+   "text": "<script id=\"bsnd\">\n/* BSND : audio system\n   audio/solid/*   short, frequent, functional sounds  ->  ALL of them are downloaded at the very beginning of the main loading\n   audio/liquid/*  everything else (music, streaming, rare sounds)  ->  loaded when needed, like before\n   bsAudio(name)  returns an <audio> element : from memory if the file is in audio/solid, else streamed from audio/liquid\n                  (if a file is not found where expected it is tried in the other folder, so a misplaced file still plays) */\n(function(){\n'use strict';\nconst SOL='audio/solid/',LIQ='audio/liquid/',EXT=/\\.(mp3|ogg|wav|m4a|aac|opus|flac)$/i,KNOWN=['error.mp3','save.mp3','dev.mp3','cheat.mp3'];\nconst B=window.BSND={solid:{},files:[],total:0,done:0,fin:false,t0:0};\n/* same discovery as the game's file list : optional audio/solid/files.json, else the GitHub contents API of the repo */\nasync function ghList(){\n  const h=location.hostname,pr=new URLSearchParams(location.search).get('gh'),ps=location.pathname.split('/').filter(Boolean),c=[];\n  if(ps.length&&/\\./.test(ps[ps.length-1]))ps.pop();\n  if(pr){const q=pr.split('/');c.push([q[0],q[1],q.slice(2).join('/')])}\n  else if(h.endsWith('.github.io')){const o=h.split('.')[0];if(ps.length)c.push([o,ps[0],ps.slice(1).join('/')]);c.push([o,h,ps.join('/')])}\n  for(const[o,rp,sub]of c){try{const r=await fetch('https://api.github.com/repos/'+o+'/'+rp+'/contents/'+(sub?sub+'/':'')+'audio/solid');\n    if(r.ok){const a=await r.json();if(Array.isArray(a))return a.filter(x=>x.type=='file').map(x=>x.name)}}catch(e){}}\n  return[]}\nasync function list(){\n  const out=new Set(KNOWN);let man=false;\n  try{const r=await fetch(SOL+'files.json',{cache:'no-cache'});if(r.ok){const a=await r.json(),l=Array.isArray(a)?a:(a&&a.files);if(Array.isArray(l)){man=true;l.forEach(f=>out.add(String(f)))}}}catch(e){}\n  if(!man)(await ghList()).forEach(f=>out.add(f));\n  return[...out].filter(f=>EXT.test(f))}\nasync function one(n){\n  try{const r=await fetch(SOL+encodeURIComponent(n));\n    if(r.ok&&!/html|json/i.test(r.headers.get('content-type')||'')){const b=await r.blob();if(b.size>0){B.solid[n]=URL.createObjectURL(b);B.files.push(n)}}}\n  catch(e){}\n  B.done++}\nB.start=async function(){\n  if(B.t0)return;B.t0=performance.now();\n  try{const l=await list();B.total=l.length;\n    for(let i=0;i<l.length;i+=6)await Promise.all(l.slice(i,i+6).map(one))}                       /* 6 at a time */\n  catch(e){}\n  B.fin=true;try{console.info('[BSND] solid sounds preloaded :',B.files.join(', ')||'none')}catch(e){}};\nB.busy=()=>!B.fin&&performance.now()-B.t0<12000;                                                 /* never blocks the game more than 12 s */\nwindow.bsAudio=function(n){\n  const u=B.solid[n];if(u)return new Audio(u);\n  const a=new Audio(LIQ+n);\n  a.addEventListener('error',()=>{if(!a.__x){a.__x=1;a.src=SOL+n;a.load();const p=a.play();if(p&&p.catch)p.catch(()=>{})}},{once:true});\n  return a};\nB.start();\n})();\n</script>\n"
+  },
+  {
+   "op": "regex",
+   "pattern": "new Audio\\('(?:audio/)?error\\.mp3'\\)",
+   "with": "bsAudio('error.mp3')"
+  },
+  {
+   "op": "regex",
+   "pattern": "function sfxFile\\(n\\)\\{try\\{new Audio\\((?:'audio/'\\+)?n\\)",
+   "with": "function sfxFile(n){try{bsAudio(n)"
+  },
+  {
+   "op": "regex",
+   "pattern": "const u='(?:audio/)?vice_'\\+n\\+'\\.mp3'",
+   "with": "const u='audio/liquid/vice_'+n+'.mp3'"
+  },
+  {
+   "op": "regex",
+   "pattern": "\\{name:(?:u|'vice_'\\+n\\+'\\.mp3'),url:u,n\\}",
+   "with": "{name:'vice_'+n+'.mp3',url:u,n}"
+  },
+  {
+   "op": "replace",
+   "find": "}else{bb.style.width='100%';tb.textContent='CLICK TO ENTER';ready=1;loop();probe()}})();",
+   "with": "}else if(window.BSND&&BSND.busy()){tb.textContent='LOADING SOUNDS '+BSND.done+'/'+BSND.total;bb.style.width='100%';setTimeout(next,100)}else{bb.style.width='100%';tb.textContent='CLICK TO ENTER';ready=1;loop();probe()}})();"
+  },
+  {
+   "op": "insert_before",
+   "find": "X.air=()=>!!ST.air;",
+   "text": "/* ---------- WALL RUN : extended HUD (XH) only, RUN held, in the air next to a straight wall ----------\n   Jump while running along a wall : you run up the wall in an ARC (up, over, down) for about 1.5 s, then you fall.\n   Once per jump (touch the ground to recharge).  Jump again while on the wall = hop off. */\nconst WR={on:0,t:0,used:0,s:1,tx:0,tz:0,nx:0,nz:0,h0:0,roll:0},WR_T=1.5,WR_H=2.3,WR_V=6.8;\nX.roll=()=>WR.roll;X.wallrun=()=>!!WR.on;\nfunction wrWall(){                                      /* a single straight wall at the player's side : blocked samples on a circle, aligned */\n let sx=0,sz=0,n=0;\n for(let i=0;i<16;i++){const a=i*Math.PI/8,x=P.x+Math.cos(a)*1.1,z=P.z+Math.sin(a)*1.1;if(!ok(x,z)){sx+=Math.cos(a);sz+=Math.sin(a);n++}}\n if(n<3||n>11)return null;const l=Math.hypot(sx,sz);if(l<n*.6)return null;      /* corners and pillars are rejected */\n return{nx:-sx/l,nz:-sz/l}}                             /* normal : from the wall towards the player */\nfunction wrEnd(k){WR.on=0;ST.vy=WR_H*Math.PI/WR_T*Math.cos(Math.PI*cl(k||0,0,1))}   /* keep the speed of the arc, gravity does the rest */\nfunction wrStep(dt){\n if(!XH.on){if(WR.on)wrEnd(0);return false}\n const run=(K.ShiftLeft||jrun)&&!CR.near,fwd=cl((K.KeyW?1:0)-(K.KeyS?1:0)+jy,-1,1);\n if(!WR.on){\n  if(WR.used||!run||fwd<.3||ST.vy<-2.5||(window.WPX&&WPX.lock))return false;\n  const w=wrWall();if(!w)return false;\n  const fx=-Math.sin(yaw),fz=-Math.cos(yaw),d=fx*w.nx+fz*w.nz;if(Math.abs(d)>.7)return false;   /* along the wall, not into it */\n  let tx=fx-d*w.nx,tz=fz-d*w.nz;const l=Math.hypot(tx,tz);if(l<.3)return false;tx/=l;tz/=l;\n  WR.on=1;WR.t=0;WR.used=1;WR.tx=tx;WR.tz=tz;WR.nx=w.nx;WR.nz=w.nz;WR.h0=ST.fy;\n  WR.s=(-w.nx*Math.cos(yaw)+w.nz*Math.sin(yaw))>=0?1:-1}                                         /* +1 : the wall is on the right */\n WR.t+=dt;const k=WR.t/WR_T;\n if(k>=1||!run||fwd<.15||ok(P.x-WR.nx*1.15,P.z-WR.nz*1.15)){wrEnd(k);return false}   /* time over, RUN released, or the wall has ended */\n const v=WR_V*dt,nx=P.x+WR.tx*v,nz=P.z+WR.tz*v;\n if(ok(nx,nz)){P.x=nx;P.z=nz}else if(ok(nx,P.z))P.x=nx;else if(ok(P.x,nz))P.z=nz;else{wrEnd(k);return false}   /* end of the wall */\n ST.fy=WR.h0+WR_H*Math.sin(Math.PI*k);ST.vy=WR_H*Math.PI/WR_T*Math.cos(Math.PI*k);P.y=1.7+ST.fy;SUP=ground(P.x,P.z,ST.fy);\n return true}\n"
+  },
+  {
+   "op": "replace",
+   "find": "X.move=function(dt){\n if(!HG){if(ST.air&&ready()){try{airStep(dt)}catch(e){console.error(e);ST.air=0;tip('JUMP ERROR: '+e.message,4000)}}return false}",
+   "with": "X.move=function(dt){\n WR.roll+=((WR.on?WR.s*.21:0)-WR.roll)*Math.min(1,dt*8);\n if(!HG){if(ST.air&&ready()){try{if(wrStep(dt))return true;airStep(dt)}catch(e){console.error(e);WR.on=0;ST.air=0;tip('JUMP ERROR: '+e.message,4000)}}else{if(WR.on)WR.on=0;if(!ST.air)WR.used=0}return false}\n if(WR.on)WR.on=0;"
+  },
+  {
+   "op": "replace",
+   "find": "X.jump=function(){\n if(!ready())return;",
+   "with": "X.jump=function(){\n if(!ready())return;\n if(WR.on){wrEnd(.35);ST.vy=Math.max(ST.vy,JV*.8);return}                     /* jump again on the wall : hop off */"
+  },
+  {
+   "op": "replace",
+   "find": "cam.rotation.set(pitch+QK.p,yaw+QK.w,QK.r)",
+   "with": "cam.rotation.set(pitch+QK.p,yaw+QK.w,QK.r+(window.CLB&&CLB.roll?CLB.roll():0))"
+  }
+ ]
+}
