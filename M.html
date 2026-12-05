@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>M</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background-color: #0b0e14;
+      touch-action: none;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="c"></canvas>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+let w, h;
+function resize() {
+  w = canvas.width = window.innerWidth;
+  h = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+let rotY = -0.25;
+let rotX = 0.85;
+let zoom = 0.85;
+
+// Données encodées [X, Z, Y] pour éviter toute troncature
+const raw = [
+  {
+    color: '#E52521',
+    d: '85,260,-12;88,305,-14;145,308,-15;200,310,-18;255,313,-25;310,322,-45;365,336,-65;415,358,-75;452,362,-88;485,352,-82;516,356,-75;552,374,-105;592,380,10;652,350,22;712,332,18;772,324,16;832,300,15;895,272,14'
+  },
+  {
+    color: '#0072BC',
+    d: '488,75,-12;492,115,-12;495,155,-14;495,195,-15;504,235,-18;508,270,-25;516,302,-45;512,356,-92;500,392,-62;494,432,-35;492,472,-22;496,512,-18;482,550,-16;462,588,-15;432,624,-15;392,662,-14;348,696,-14;298,722,-12'
+  },
+  {
+    color: '#009E49',
+    d: '325,180,-35;365,186,-55;422,258,-85;485,352,-100;506,392,-78;538,412,-65;562,442,-55;585,478,-60;608,522,-45;632,578,-20;672,605,22;725,612,20;782,616,-15;838,622,-15;892,626,-14;940,625,-12'
+  }
+];
+
+const lines = raw.map(l => ({
+  color: l.color,
+  pts: l.d.split(';').map(pair => pair.split(',').map(Number))
+}));
+
+function project(x, y, z) {
+  let px = x - 500;
+  let py = -y;
+  let pz = z - 425;
+
+  let x1 = px * Math.cos(rotY) - pz * Math.sin(rotY);
+  let z1 = px * Math.sin(rotY) + pz * Math.cos(rotY);
+
+  let y2 = py * Math.cos(rotX) - z1 * Math.sin(rotX);
+  let z2 = py * Math.sin(rotX) + z1 * Math.cos(rotX);
+
+  const fov = 950;
+  const scale = (fov / (fov + z2)) * zoom * Math.min(w, h) / 850;
+  return {
+    x: w / 2 + x1 * scale,
+    y: h / 2 + y2 * scale,
+    z: z2,
+    scale: scale
+  };
+}
+
+function draw() {
+  ctx.fillStyle = '#0b0e14';
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.strokeStyle = '#18202c';
+  ctx.lineWidth = 1;
+  for (let i = 50; i <= 950; i += 75) {
+    let p1 = project(i, 0, 50);
+    let p2 = project(i, 0, 800);
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.stroke();
+  }
+  for (let j = 50; j <= 800; j += 75) {
+    let p1 = project(50, 0, j);
+    let p2 = project(950, 0, j);
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p2.x, p2.y);
+    ctx.stroke();
+  }
+
+  let segments = [];
+  lines.forEach(line => {
+    for (let i = 0; i < line.pts.length - 1; i++) {
+      let pA = line.pts[i];
+      let pB = line.pts[i + 1];
+      if (!pA || !pB) continue;
+      let a = project(pA[0], pA[2], pA[1]);
+      let b = project(pB[0], pB[2], pB[1]);
+      segments.push({
+        a, b,
+        z: (a.z + b.z) / 2,
+        color: line.color
+      });
+    }
+  });
+
+  segments.sort((s1, s2) => s2.z - s1.z);
+
+  ctx.lineCap = 'round';
+  segments.forEach(seg => {
+    let width = Math.max(4, 10 * seg.scale);
+
+    ctx.strokeStyle = '#05070a';
+    ctx.lineWidth = width + 4;
+    ctx.beginPath();
+    ctx.moveTo(seg.a.x, seg.a.y);
+    ctx.lineTo(seg.b.x, seg.b.y);
+    ctx.stroke();
+
+    ctx.strokeStyle = seg.color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(seg.a.x, seg.a.y);
+    ctx.lineTo(seg.b.x, seg.b.y);
+    ctx.stroke();
+  });
+
+  requestAnimationFrame(draw);
+}
+draw();
+
+let dragging = false;
+let lastX = 0, lastY = 0;
+let lastDist = 0;
+
+canvas.addEventListener('pointerdown', e => {
+  dragging = true;
+  lastX = e.clientX;
+  lastY = e.clientY;
+});
+
+window.addEventListener('pointermove', e => {
+  if (!dragging) return;
+  rotY += (e.clientX - lastX) * 0.008;
+  rotX = Math.max(-1.5, Math.min(1.5, rotX + (e.clientY - lastY) * 0.008));
+  lastX = e.clientX;
+  lastY = e.clientY;
+});
+
+window.addEventListener('pointerup', () => dragging = false);
+
+canvas.addEventListener('wheel', e => {
+  zoom = Math.max(0.4, Math.min(3, zoom - e.deltaY * 0.001));
+});
+
+canvas.addEventListener('touchmove', e => {
+  if (e.touches.length === 2) {
+    let dx = e.touches[0].clientX - e.touches[1].clientX;
+    let dy = e.touches[0].clientY - e.touches[1].clientY;
+    let dist = Math.hypot(dx, dy);
+    if (lastDist > 0) {
+      zoom = Math.max(0.4, Math.min(3, zoom * (dist / lastDist)));
+    }
+    lastDist = dist;
+  }
+});
+canvas.addEventListener('touchend', () => lastDist = 0);
+</script>
+
+</body>
+</html>
