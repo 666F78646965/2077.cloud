@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<!--
+  BIGSHELL.NETWORK  -  launcher / patch synthesizer
+  ---------------------------------------------------------------------------------------------------------
+  1. reads the game file      bigshell.network   (or BIGSHELL.NETWORK) : it is an html document, handled as
+                              "bigshell.network.html" while it is being processed
+  2. looks for the patches    patches/hexagon_0 ... patches/hexagon_512   (optional list : patches/manifest.json = {"patches":[0,1,2]})
+  3. applies them in numeric order, then seals the result as  bigshell_network.html  and runs it
+
+  PATCH FORMAT  (a patch file is plain JSON, without extension on the server : hexagon_7)
+  {
+    "format": "hexagon-patch/1",
+    "title":  "what it does",
+    "requires": [0],                           optional : skipped unless these patches were applied
+    "ops": [
+      {"op":"replace",       "find":"...", "with":"...", "count":1},     count : 1 (default) | n | "any" | "all" (>=1)
+      {"op":"regex",         "pattern":"...", "flags":"g", "with":"$1...", "count":"any"},
+      {"op":"insert_before", "find":"...", "text":"..."},
+      {"op":"insert_after",  "find":"...", "text":"..."},
+      {"op":"delete",        "find":"..."},
+      {"op":"prepend_head",  "text":"..."},  {"op":"append_head", "text":"..."},  {"op":"append_body", "text":"..."}
+    ]
+  }
+  A patch is atomic : if one operation does not match as announced, the whole patch is dropped (the others go on).
+  Options :  ?raw  launch the game without any patch      ?hold  stop on the fusion screen      ?nocache  ignore the cached build
+             ?blob  run the sealed file as a blob page instead of document.write (fallback)
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#02070b">
+<title>BIGSHELL.NETWORK</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#02070b;color:#8ff;font:13px/1.5 ui-monospace,Menlo,Consolas,"Courier New",monospace;overflow:hidden}
+body{background:radial-gradient(120% 90% at 50% 0%,#07202c 0%,#02070b 62%) fixed}
+#bg{position:fixed;inset:0;opacity:.5;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97'%3E%3Cpath d='M28 2 54 17v30L28 62 2 47V17zM28 62v35M2 47 0 48M54 47l2 1' fill='none' stroke='%2313384a' stroke-width='1'/%3E%3C/svg%3E");background-size:56px 97px;
+  -webkit-mask-image:radial-gradient(90% 80% at 50% 40%,#000 20%,transparent 85%);mask-image:radial-gradient(90% 80% at 50% 40%,#000 20%,transparent 85%)}
+#scan{position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 3px,#0004 3px 4px);mix-blend-mode:multiply}
+main{position:relative;z-index:2;height:100%;max-width:880px;margin:0 auto;padding:max(26px,env(safe-area-inset-top)) 22px max(26px,env(safe-area-inset-bottom));display:flex;flex-direction:column}
+#logo{font-size:clamp(26px,6.2vw,50px);font-weight:800;letter-spacing:.16em;color:#dff;text-shadow:0 0 18px #0ff8,0 0 2px #0ff}
+#logo b{color:#ffa040;text-shadow:0 0 18px #f806,0 0 2px #f80;font-weight:800}
+#sub{margin-top:4px;letter-spacing:.34em;font-size:11px;opacity:.75}
+#steps{display:flex;flex-wrap:wrap;gap:6px 18px;margin:24px 0 12px;font-size:11px;letter-spacing:.2em}
+#steps span{opacity:.32;transition:opacity .25s,color .25s}
+#steps span.on{opacity:1;color:#ffa040;text-shadow:0 0 8px #f80}
+#steps span.ok{opacity:.8;color:#8ff}
+#steps span.er{opacity:1;color:#ff5a6a}
+#chips{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 12px;min-height:16px}
+#chips i{width:15px;height:17px;background:#0c2b38;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);transition:background .25s,transform .25s}
+#chips i.ld{background:#2c4a58}#chips i.ap{background:#ffa040;transform:scale(1.12)}#chips i.bd{background:#ff4a5a}#chips i.sk{background:#6a5a30}
+#bar{height:5px;background:#0a222d;border:1px solid #13384a;margin-bottom:12px}
+#bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#0ff,#ffa040);box-shadow:0 0 10px #0ff;transition:width .3s}
+#log{flex:1;min-height:0;overflow:auto;white-space:pre-wrap;word-break:break-word;color:#7fd9d9;font-size:12px;line-height:1.55;padding-right:6px;scrollbar-width:thin;scrollbar-color:#13384a transparent}
+#log .ok{color:#8ff}#log .hi{color:#ffa040}#log .er{color:#ff5a6a}#log .dm{opacity:.55}
+#acts{display:none;gap:10px;flex-wrap:wrap;margin:12px 0 6px}
+#acts button,#acts label{border:1px solid #ffa040aa;background:#1a0d0290;color:#ffa040;padding:9px 16px;font:700 12px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.16em;cursor:pointer}
+#acts button:hover,#acts label:hover{background:#ffa040;color:#120600}
+#acts input{display:none}
+#foot{font-size:10px;letter-spacing:.22em;opacity:.45;margin-top:6px}
+#hex{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));width:150px;height:150px;z-index:3;pointer-events:none;filter:drop-shadow(0 0 14px #f804)}
+@media (max-width:560px){#hex{width:104px;height:104px}#steps{gap:4px 12px}}
+</style>
+</head>
+<body>
+<div id="bg"></div><div id="scan"></div>
+<main>
+  <div id="logo">BIGSHELL<b>.NETWORK</b></div>
+  <div id="sub">SHELL FUSION  /  PATCH SYNTHESIS</div>
+  <div id="steps"><span id="s0">SCAN</span><span id="s1">FETCH</span><span id="s2">FUSE</span><span id="s3">SEAL</span><span id="s4">LAUNCH</span></div>
+  <div id="chips"></div>
+  <div id="bar"><i id="fill"></i></div>
+  <div id="log"></div>
+  <div id="acts">
+    <button id="bRetry">RETRY</button>
+    <button id="bCache" style="display:none">LAUNCH CACHED BUILD</button>
+    <label id="bLocal">LOCAL MODE : BASE FILE<input id="fBase" type="file"></label>
+    <label id="bLocal2">+ PATCHES<input id="fPatch" type="file" multiple></label>
+    <button id="bSave" style="display:none">SAVE  bigshell_network.html</button>
+    <button id="bGo" style="display:none">LAUNCH</button>
+  </div>
+  <div id="foot">HEXAGON PATCH SYSTEM  v1  -  parches/hexagon_0 .. hexagon_512</div>
+</main>
+<canvas id="hex" width="300" height="300"></canvas>
+
+<script>
+(()=>{
+'use strict';
+const CFG={base:['bigshell.network','BIGSHELL.NETWORK','bigshell.network.html','BIGSHELL.NETWORK.html'],dir:'patches/',pre:'hexagon_',max:512,batch:32,hold:2000,out:'bigshell_network.html',fmt:'hexagon-patch/1'};
+const $=id=>document.getElementById(id),Q=new URLSearchParams(location.search),RAW=Q.has('raw'),HOLD=Q.has('hold'),NOCACHE=Q.has('nocache');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));let T0=performance.now();
+let alive=true,sealed=null;
+
+/* ------------------------------------------------------------------ log / ui */
+const logEl=$('log');
+function log(msg,cls){const d=document.createElement('div');if(cls)d.className=cls;d.textContent=msg;logEl.appendChild(d);while(logEl.childNodes.length>400)logEl.removeChild(logEl.firstChild);logEl.scrollTop=logEl.scrollHeight}
+function step(n,st){for(let i=0;i<5;i++){const e=$('s'+i);e.className=i<n?'ok':i===n?(st||'on'):''}}
+const bar=p=>{$('fill').style.width=Math.round(100*p)+'%'};
+const chips=[];function chip(n,c){let e=chips[n];if(!e){e=chips[n]=document.createElement('i');e.title='hexagon_'+n;$('chips').appendChild(e)}e.className=c}
+const show=ids=>{$('acts').style.display='flex';['bRetry','bCache','bLocal','bLocal2','bSave','bGo'].forEach(i=>$(i).style.display=ids.includes(i)?'':'none')};
+const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(16).padStart(8,'0')};
+const kb=n=>Math.round(n/1024)+' KB';
+
+/* ------------------------------------------------------------------ the rotating 3D hexagon (bottom right) : a shell plate */
+(function hexAnim(){
+  const cv=$('hex'),c=cv.getContext('2d'),S=cv.width,cx=S/2,cy=S/2,K=S*.31,t0=performance.now();
+  const V=[];for(let k=0;k<6;k++){const a=Math.PI/6+k*Math.PI/3;V.push([Math.cos(a),.11,Math.sin(a)])}for(let k=0;k<6;k++){const a=Math.PI/6+k*Math.PI/3;V.push([Math.cos(a),-.11,Math.sin(a)])}
+  const F=[{i:[0,1,2,3,4,5],top:1},{i:[11,10,9,8,7,6],top:0}];for(let k=0;k<6;k++)F.push({i:[k,(k+1)%6,6+(k+1)%6,6+k],top:0});
+  function frame(){
+    if(!alive)return;requestAnimationFrame(frame);
+    const t=(performance.now()-t0)/1000,ry=t*1.05,rx=-.95+Math.sin(t*.6)*.28,cY=Math.cos(ry),sY=Math.sin(ry),cX=Math.cos(rx),sX=Math.sin(rx);
+    const P=V.map(([x,y,z])=>{const X=x*cY+z*sY,Z=-x*sY+z*cY,Y=y*cX-Z*sX,Z2=y*sX+Z*cX,f=3.4/(3.4+Z2);return{x:cx+X*K*f,y:cy-Y*K*f,z:Z2,X,Y,Z:Z2}});
+    c.clearRect(0,0,S,S);
+    const g=c.createRadialGradient(cx,cy,4,cx,cy,K*1.4);g.addColorStop(0,'rgba(255,138,26,.16)');g.addColorStop(1,'rgba(255,138,26,0)');c.fillStyle=g;c.fillRect(0,0,S,S);
+    const fs=F.map(f=>{let z=0;f.i.forEach(i=>z+=P[i].z);const a=P[f.i[0]],b=P[f.i[1]],d=P[f.i[2]],ux=b.X-a.X,uy=b.Y-a.Y,uz=b.Z-a.Z,vx=d.X-b.X,vy=d.Y-b.Y,vz=d.Z-b.Z;
+      let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;return{f,z:z/f.i.length,sh:Math.abs((nx*.35+ny*.8+nz*.5)/l)}}).sort((p,q)=>q.z-p.z);
+    c.lineJoin='round';
+    for(const{f,sh}of fs){c.beginPath();f.i.forEach((i,k)=>k?c.lineTo(P[i].x,P[i].y):c.moveTo(P[i].x,P[i].y));c.closePath();
+      c.fillStyle='rgba(255,138,26,'+(.05+.2*sh+(f.top?.08:0))+')';c.fill();
+      c.shadowColor='#ff8a1a';c.shadowBlur=9;c.strokeStyle=f.top?'rgba(255,214,150,.98)':'rgba(255,150,50,.85)';c.lineWidth=f.top?2.4:1.6;c.stroke();c.shadowBlur=0}
+    c.beginPath();const o=P[0];c.arc(cx,cy,3,0,7);c.fillStyle='rgba(120,255,255,.8)';c.fill()}
+  frame()})();
+
+/* ------------------------------------------------------------------ network helpers */
+async function get(url){try{const r=await fetch(url,{cache:'no-cache'});if(!r.ok)return{ok:false,status:r.status};return{ok:true,status:r.status,text:await r.text()}}catch(e){return{ok:false,status:0,err:e}}}
+const isHtml=t=>/^\s*(<!doctype\s+html|<html)/i.test(t.slice(0,4096))||(/<head[\s>]/i.test(t.slice(0,8192))&&/<body[\s>]/i.test(t));
+
+async function findBase(){
+  for(const n of CFG.base){const r=await get(n);
+    if(r.ok){if(!isHtml(r.text)){log('  '+n+' found but it is not an html document','er');continue}
+      log('  '+n+'  ->  html document  ('+kb(r.text.length)+')'+(/\.html$/i.test(n)?'':'   [processed as '+n+'.html]'),'ok');return{name:n,text:r.text}}}
+  return null}
+
+function parsePatch(text,n){
+  let j;try{j=JSON.parse(text)}catch(e){return null}
+  if(!j||j.format!==CFG.fmt||!Array.isArray(j.ops))return null;
+  j.n=n;return j}
+async function scan(){
+  /* optional manifest : patches/manifest.json */
+  const m=await get(CFG.dir+'manifest.json');let list=null;
+  if(m.ok){try{const j=JSON.parse(m.text);if(Array.isArray(j.patches))list=j.patches.map(Number).filter(n=>n>=0&&n<=CFG.max)}catch(e){}}
+  const out=[];
+  const one=async n=>{const r=await get(CFG.dir+CFG.pre+n);if(!r.ok)return null;const p=parsePatch(r.text,n);if(!p){log('  '+CFG.pre+n+' : not a valid hexagon patch, ignored','er');chip(n,'bd');return null}chip(n,'ld');return p};
+  if(list){log('  manifest.json : '+list.length+' patch(es) listed','dm');const a=await Promise.all(list.map(one));a.forEach(p=>p&&out.push(p))}
+  else for(let b=0;b<=CFG.max;b+=CFG.batch){
+    const idx=[];for(let n=b;n<b+CFG.batch&&n<=CFG.max;n++)idx.push(n);
+    const a=await Promise.all(idx.map(one));const hit=a.filter(Boolean);hit.forEach(p=>out.push(p));
+    log('  probing  '+CFG.pre+idx[0]+' .. '+CFG.pre+idx[idx.length-1]+'   ->  '+hit.length+' found','dm');
+    if(!hit.length)break;bar(.05+.2*Math.min(1,(b+CFG.batch)/(CFG.max+1)))}
+  return out.sort((p,q)=>p.n-q.n)}
+
+/* ------------------------------------------------------------------ the patch engine */
+const count=(h,s)=>s?h.split(s).length-1:0;
+function want(c,n){if(c==null)c=1;if(c==='any')return true;if(c==='all')return n>=1;return n===c}
+function applyPatch(html,p){
+  let h=html,done=0;
+  p.ops.forEach((o,i)=>{
+    const E=m=>{throw new Error('op '+i+' ('+o.op+') : '+m)},need=k=>{if(typeof o[k]!=='string')E('"'+k+'" missing')};
+    switch(o.op){
+      case'replace':case'insert_before':case'insert_after':case'delete':{
+        need('find');if(!o.find.length)E('empty "find"');const n=count(h,o.find);
+        if(!want(o.count,n))E('"find" matched '+n+'x, expected '+(o.count==null?1:o.count)+'   ['+o.find.slice(0,60).replace(/\n/g,' ')+']');
+        const w=o.op==='replace'?(need('with'),o.with):o.op==='delete'?'':(need('text'),o.op==='insert_before'?o.text+o.find:o.find+o.text);
+        h=h.split(o.find).join(w);done++;break}
+      case'regex':{
+        need('pattern');need('with');let re;try{re=new RegExp(o.pattern,o.flags==null?'g':o.flags)}catch(e){E('bad pattern : '+e.message)}
+        const g=re.global?(h.match(re)||[]).length:(re.test(h)?1:0);re.lastIndex=0;
+        if(!want(o.count,g))E('pattern matched '+g+'x, expected '+(o.count==null?1:o.count));h=h.replace(re,o.with);done++;break}
+      case'prepend_head':{need('text');const m=/<head[^>]*>/i.exec(h);if(!m)E('no <head>');h=h.slice(0,m.index+m[0].length)+o.text+h.slice(m.index+m[0].length);done++;break}
+      case'append_head':{need('text');const k=h.search(/<\/head>/i);if(k<0)E('no </head>');h=h.slice(0,k)+o.text+h.slice(k);done++;break}
+      case'append_body':{need('text');const k=h.toLowerCase().lastIndexOf('</body>');if(k<0)E('no </body>');h=h.slice(0,k)+o.text+h.slice(k);done++;break}
+      default:E('unknown operation')}});
+  return{html:h,ops:done}}
+function fuse(base,patches){
+  let h=base,applied=[],failed=[];const have=new Set();
+  patches.forEach((p,k)=>{
+    bar(.3+.55*(k/patches.length));
+    const need=(Array.isArray(p.requires)?p.requires:[]).filter(r=>!have.has(+r));
+    if(need.length){log('  '+CFG.pre+p.n+'  skipped  (requires '+need.map(r=>CFG.pre+r).join(', ')+')','er');chip(p.n,'sk');failed.push(p.n);return}
+    try{const r=applyPatch(h,p);h=r.html;have.add(p.n);applied.push(p.n);chip(p.n,'ap');log('  '+CFG.pre+p.n+'  applied   '+r.ops+' op(s)'+(p.title?'   -   '+p.title:''),'ok')}
+    catch(e){failed.push(p.n);chip(p.n,'bd');log('  '+CFG.pre+p.n+'  DROPPED   '+e.message,'er')}});
+  return{html:h,applied,failed}}
+
+/* ------------------------------------------------------------------ cache of the last good build (offline fallback) */
+const idb=()=>new Promise((res,rej)=>{try{const r=indexedDB.open('bigshell',1);r.onupgradeneeded=()=>r.result.createObjectStore('b');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
+async function cacheGet(){try{const d=await idb();return await new Promise(r=>{const q=d.transaction('b').objectStore('b').get('last');q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})}catch(e){return null}}
+async function cachePut(v){try{const d=await idb();await new Promise(r=>{const t=d.transaction('b','readwrite');t.objectStore('b').put(v,'last');t.oncomplete=r;t.onerror=r})}catch(e){}}
+
+/* ------------------------------------------------------------------ seal + launch */
+function seal(html,applied,baseName){
+  const info={name:CFG.out,base:baseName,patches:applied,built:new Date().toISOString(),dir:new URL('./',location.href).href};
+  const tag='<script>window.BIGSHELL='+JSON.stringify(info)+';<\/script>',m=/<head[^>]*>/i.exec(html);
+  return m?html.slice(0,m.index+m[0].length)+tag+html.slice(m.index+m[0].length):tag+html}
+function save(html){const a=document.createElement('a'),u=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.href=u;a.download=CFG.out;a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(u)},1500)}
+async function launch(html){
+  step(4);bar(1);log('> LAUNCH  '+CFG.out,'hi');
+  const left=CFG.hold-(performance.now()-T0);if(left>0){log('  holding the fusion screen '+(left/1000).toFixed(1)+' s','dm');await sleep(left)}
+  if(HOLD){show(['bSave','bGo']);$('bGo').onclick=()=>run(html);$('bSave').onclick=()=>save(html);log('  ?hold : press LAUNCH','dm');return}
+  run(html)}
+function run(html){
+  alive=false;
+  if(Q.has('blob')){                                         /* fallback : run the sealed file as a blob page (relative paths resolved through <base>) */
+    const b='<base href="'+new URL('./',location.href).href+'">',m=/<head[^>]*>/i.exec(html),h=m?html.slice(0,m.index+m[0].length)+b+html.slice(m.index+m[0].length):b+html;
+    location.assign(URL.createObjectURL(new Blob([h],{type:'text/html'})));return}
+  document.open();document.write(html);document.close()}
+
+/* ------------------------------------------------------------------ main */
+async function main(local){
+  T0=performance.now();logEl.textContent='';chips.length=0;$('chips').textContent='';$('acts').style.display='none';bar(0);
+  try{
+    log('> BIGSHELL.NETWORK  -  fusion started','hi');
+    let base,patches=[];
+    if(local){step(1);base=local.base;patches=local.patches;patches.forEach(p=>chip(p.n,'ld'));log('  LOCAL MODE : '+base.name+' + '+patches.length+' patch(es)','ok')}
+    else{
+      step(0);log('> SCAN  '+CFG.dir+CFG.pre+'0 .. '+CFG.pre+CFG.max);
+      const sc=RAW?Promise.resolve([]):scan();step(1);bar(.04);
+      log('> FETCH  game file');base=await findBase();patches=await sc;
+      if(!base){
+        const c=NOCACHE?null:await cacheGet();step(1,'er');log('  '+CFG.base[0]+' not found / network down','er');
+        if(c){log('  a cached build exists ('+c.names.join(',')+' , '+new Date(c.ts).toLocaleString()+')','hi');$('bCache').onclick=()=>launch(c.html);show(['bRetry','bCache','bLocal','bLocal2'])}else show(['bRetry','bLocal','bLocal2']);
+        return}
+      log('  '+patches.length+' patch(es) found'+(patches.length?' : '+patches.map(p=>CFG.pre+p.n).join(', '):''),'ok')}
+    step(2);log('> FUSE  '+patches.length+' patch(es) into '+base.name+'.html');
+    const r=fuse(base.text,RAW?[]:patches);bar(.9);
+    step(3);const html=seal(r.html,r.applied,base.name);sealed=html;
+    log('> SEAL  '+CFG.out+'   ('+kb(html.length)+', #'+hash(html)+')   patches : '+(r.applied.length?r.applied.join(','):'none')+(r.failed.length?'   dropped : '+r.failed.join(','):''),'hi');
+    if(!local)cachePut({html,ts:Date.now(),names:r.applied.map(n=>CFG.pre+n),sig:hash(html)});
+    $('bSave').onclick=()=>save(html);
+    await launch(html)
+  }catch(e){step(1,'er');log('FATAL : '+(e&&e.message||e),'er');show(['bRetry','bLocal','bLocal2'])}}
+
+/* local mode : pick the game file and the patch files by hand (useful when the page is opened as a file) */
+let lb=null,lp=[];
+const readT=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result));r.onerror=rej;r.readAsText(f)});
+function localGo(){if(!lb)return;
+  Promise.all(lp.map(async f=>{const m=/hexagon_(\d+)/i.exec(f.name);const n=m?+m[1]:-1;const p=parsePatch(await readT(f),n);return p&&n>=0?p:null}))
+    .then(a=>main({base:lb,patches:a.filter(Boolean).sort((p,q)=>p.n-q.n)}))}
+$('fBase').onchange=async e=>{const f=e.target.files[0];if(!f)return;const t=await readT(f);if(!isHtml(t)){log('  '+f.name+' is not an html document','er');return}lb={name:f.name,text:t};localGo()};
+$('fPatch').onchange=e=>{lp=[...e.target.files];localGo()};
+$('bRetry').onclick=()=>main();
+window.addEventListener('error',e=>{try{log('ERROR : '+e.message,'er')}catch(x){}});
+
+main()
+})();
+</script>
+</body>
+</html>
