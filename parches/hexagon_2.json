@@ -1,0 +1,86 @@
+{
+ "format": "hexagon-patch/1",
+ "title": "Hive 10x deeper, 6 pillars + 3 pools + merged cylinders, NODE terminal (special pause, fake download, map 6 -> 9 pillars), homogeneous standard map",
+ "ops": [
+  {
+   "op": "replace",
+   "find": "YC1=WY-18.8",
+   "with": "YC1=WY-188"
+  },
+  {
+   "op": "append_head",
+   "text": "<script id=\"bsnode\">\n/* BSNODE : underwater pillars + 3 pools + merged cylinders (structure), the NODE terminal (like the MGS2 nodes) and the 6 -> 9 pillar map update\n   - tips   : the 6 hexagons make 3 tips of 2 hexagons.  A tip gets a 3rd hexagon on the map once the NODE is downloaded (equilateral triangle of hexagons).\n   - pillars: one under each hexagon, going down 2/3 of the platform height under the sea ; the pillars of a tip merge into ONE bigger cylinder\n              going down the last 1/3.  A pool (circular basin of the foot, no walls, no screen, no gangway) sits at each tip, the 3 pools make an equilateral triangle.\n   - NODE   : wall computer in the corridor, between the two staircases.  Normal : cyan hexagon like the pause map.  Alert / caution : orange, locked (error.mp3).\n              Access (menu.mp3) opens the NODE screen = special pause (title NODE, background 80 % black), fake download, then the map shows 9 pillars. */\n(function(){\n'use strict';\nconst NODE=window.NODE={v:6,mode:0,dl:null,hit:[]};\nconst $=id=>document.getElementById(id),DLMS=1000;\nlet TIPS=null,MP=null,SCR=null;\n\n/* ---------- the 3 tips : two hexagons + the virtual 3rd one (apex), centroid = centre of the pool and of the merged cylinder ---------- */\nwindow.bsTips=function(){\n  if(TIPS)return TIPS;\n  const D1=2*A+L,six=NW.old.map(p=>[p[0],p[1]]).concat(NW.pl.map(q=>[q.p[0],q.p[1]])),\n        O=[six.reduce((s,p)=>s+p[0],0)/6,six.reduce((s,p)=>s+p[1],0)/6];\n  TIPS=[[NW.old[0],NW.old[1]],[NW.pl[1].p,NW.pl[0].p],[NW.pl[2].p,NW.old[2]]].map(([a,b])=>{\n    const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2,d=Math.hypot(mx-O[0],mz-O[1]),ox=(mx-O[0])/d,oz=(mz-O[1])/d,\n          ap=[mx+ox*D1*.8660254,mz+oz*D1*.8660254];\n    return{a:[a[0],a[1]],b:[b[0],b[1]],apex:ap,c:[(a[0]+b[0]+ap[0])/3,(a[1]+b[1]+ap[1])/3]}});\n  return TIPS};\n\n/* ---------- pillars, foot circles, pools, merged cylinders (a loading step) ---------- */\nwindow.bsPillars=function(){\n  try{\n    const t=bsTips(),HP=-WY,D1=HP*2/3,D2=HP/3,YB=WY-D1;              /* platform height above the sea 18.8 : pillars 2/3, merged cylinder 1/3 */\n    const towers=[[NW.old[0],0x00e0ff,1],[NW.old[1],0xa040ff,1],[NW.old[2],0x38ff7a,1],[NW.pl[0].p,0x00ff70,0],[NW.pl[1].p,0xff7a00,0],[NW.pl[2].p,0x00ff70,0]];\n    const add=m=>{scene.add(m);return m};\n    towers.forEach(([p,col,hall])=>{\n      const top=hall?WY:0,len=top-YB;                                 /* A B C have their hall above the water, A' B' C' stand on their pillar */\n      let m=new T.Mesh(new T.CylinderGeometry(2.5,2.6,len,6),blk);m.position.set(p[0],(top+YB)/2,p[1]);add(m);\n      for(let y=YB+1.6;y<top-.8;y+=hall?4:3.2){m=new T.Mesh(new T.TorusGeometry(2.62,.05,6,6),nm(col,1.5));m.rotation.x=Math.PI/2;m.position.set(p[0],y,p[1]);add(m)}\n      if(!(p===NW.old[0]||p===NW.old[1])){                            /* circle at the foot, like the start : A and B already have theirs */\n        const sh=new T.Shape();sh.absarc(0,0,17,0,Math.PI*2,false);sh.holes.push(hexS(14.43));\n        const gm=new T.ExtrudeGeometry(sh,{depth:2,bevelEnabled:false,curveSegments:96});gm.rotateX(Math.PI/2);\n        m=new T.Mesh(gm,blk);m.position.set(p[0],LOW-.3,p[1]);add(m);\n        m=new T.Mesh(new T.TorusGeometry(17,.04,6,160),nm(col,1.8));m.rotation.x=Math.PI/2;m.position.set(p[0],LOW-.27,p[1]);add(m)}});\n    t.forEach(k=>{\n      /* the pool of the tip : the circular basin of the foot, slightly above the sea, nothing else (same water) */\n      const sh=new T.Shape();sh.absarc(0,0,17,0,Math.PI*2,false);const h=new T.Path();h.absarc(0,0,6,0,Math.PI*2,true);sh.holes.push(h);\n      const gm=new T.ExtrudeGeometry(sh,{depth:2,bevelEnabled:false,curveSegments:96});gm.rotateX(Math.PI/2);\n      let m=new T.Mesh(gm,blk);m.position.set(k.c[0],LOW-.42,k.c[1]);add(m);\n      [17,6].forEach(r=>{m=new T.Mesh(new T.TorusGeometry(r,.04,6,r>10?160:64),nm(0x38d0ff,1.8));m.rotation.x=Math.PI/2;m.position.set(k.c[0],LOW-.39,k.c[1]);add(m)});\n      /* the pillars of the tip fuse into one bigger cylinder that goes down the last third */\n      const rd=Math.max(Math.hypot(k.a[0]-k.c[0],k.a[1]-k.c[1]),Math.hypot(k.apex[0]-k.c[0],k.apex[1]-k.c[1]))+2.7;\n      m=new T.Mesh(new T.CylinderGeometry(rd,rd,D2,64),blk);m.position.set(k.c[0],YB-D2/2,k.c[1]);add(m);\n      m=new T.Mesh(new T.TorusGeometry(rd,.08,6,160),nm(0x38d0ff,1.4));m.rotation.x=Math.PI/2;m.position.set(k.c[0],YB+.02,k.c[1]);add(m)});\n  }catch(e){try{console.error('[PILLARS]',e)}catch(x){}}};\n\n/* ---------- the NODE terminal ---------- */\nconst HV=[],HF=[{i:[0,1,2,3,4,5],top:1},{i:[11,10,9,8,7,6],top:0}];\nfor(let k=0;k<6;k++){const a=Math.PI/6+k*Math.PI/3;HV.push([Math.cos(a),.11,Math.sin(a)])}\nfor(let k=0;k<6;k++){const a=Math.PI/6+k*Math.PI/3;HV.push([Math.cos(a),-.11,Math.sin(a)])}\nfor(let k=0;k<6;k++)HF.push({i:[k,(k+1)%6,6+(k+1)%6,6+k],top:0});\nfunction drawHex(c,W,Hh,t,al){                                       /* the rotating 3D hexagon plate (the launcher logo) : cyan, or orange in alert / caution */\n  const cx=W/2,cy=Hh/2,K=Hh*.34,ry=t*1.05,rx=-.95+Math.sin(t*.6)*.28,cY=Math.cos(ry),sY=Math.sin(ry),cX=Math.cos(rx),sX=Math.sin(rx);\n  const base=al?'255,138,26':'60,230,255',edge=al?'255,150,50':'120,255,255',topc=al?'255,214,150':'210,255,255';\n  const P=HV.map(([x,y,z])=>{const X=x*cY+z*sY,Z=-x*sY+z*cY,Y=y*cX-Z*sX,Z2=y*sX+Z*cX,f=3.4/(3.4+Z2);return{x:cx+X*K*f,y:cy-Y*K*f,X,Y,Z:Z2}});\n  c.fillStyle='#02070b';c.fillRect(0,0,W,Hh);\n  const g=c.createRadialGradient(cx,cy,4,cx,cy,K*1.5);g.addColorStop(0,'rgba('+base+',.16)');g.addColorStop(1,'rgba('+base+',0)');c.fillStyle=g;c.fillRect(0,0,W,Hh);\n  const fs=HF.map(f=>{let z=0;f.i.forEach(i=>z+=P[i].Z);const a=P[f.i[0]],b=P[f.i[1]],d=P[f.i[2]],ux=b.X-a.X,uy=b.Y-a.Y,uz=b.Z-a.Z,vx=d.X-b.X,vy=d.Y-b.Y,vz=d.Z-b.Z;\n    const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,l=Math.hypot(nx,ny,nz)||1;return{f,z:z/f.i.length,sh:Math.abs((nx*.35+ny*.8+nz*.5)/l)}}).sort((p,q)=>q.z-p.z);\n  c.lineJoin='round';\n  for(const{f,sh}of fs){c.beginPath();f.i.forEach((i,k)=>k?c.lineTo(P[i].x,P[i].y):c.moveTo(P[i].x,P[i].y));c.closePath();\n    c.fillStyle='rgba('+base+','+(.05+.2*sh+(f.top?.08:0))+')';c.fill();\n    c.shadowColor='rgb('+base+')';c.shadowBlur=9;c.strokeStyle='rgba('+(f.top?topc:edge)+','+(f.top?.98:.85)+')';c.lineWidth=f.top?3:2;c.stroke();c.shadowBlur=0}\n  c.fillStyle='rgba(0,0,0,.18)';for(let y=0;y<Hh;y+=4)c.fillRect(0,y,W,1)}                       /* scan lines */\nwindow.bsNode=function(){\n  try{\n    const g=new T.Group(),hs=M(0x1b2027,.45,.75,1),dk=M(0x07090c,.4,.8,1),bx=(w,h,d,m,x,y,z)=>{const q=new T.Mesh(new T.BoxGeometry(w,h,d),m);q.position.set(x,y,z);g.add(q);return q};\n    const plate=bx(2.0,1.55,.12,hs,0,1.55,.06),bez=bx(1.74,1.22,.16,dk,0,1.62,.2);\n    bx(1.7,.07,.5,hs,0,.88,.3);bx(1.3,.02,.3,dk,0,.925,.33);                                     /* shelf + keyboard */\n    const cv=document.createElement('canvas');cv.width=512;cv.height=340;const tex=new T.CanvasTexture(cv);\n    const scr=new T.Mesh(new T.PlaneGeometry(1.52,1.0),new T.MeshBasicMaterial({map:tex,toneMapped:false}));scr.position.set(0,1.64,.285);g.add(scr);\n    const lm=new T.MeshBasicMaterial({color:0x00ffff});bx(1.74,.04,.02,lm,0,.98,.285);bx(.16,.06,.02,lm,.78,2.28,.285);\n    const lb=label('NODE',.56,.12,'#9ff');lb.position.set(-.55,2.28,.29);g.add(lb);\n    g.rotation.y=Math.PI;g.position.set(UB,0,2.18);DG.add(g);                                    /* against the wall, between the two staircases, facing the lane */\n    DG.updateMatrixWorld(true);const wp=g.getWorldPosition(new T.Vector3());\n    SCR={cv,ctx:cv.getContext('2d'),tex,lm,wp,last:-1};NODE.hit=[bez,scr,plate];\n    anim.push(t=>{                                                                               /* the screen lives only when someone can see it */\n      if(DG.visible===false||P.y<=-9||t-SCR.last<1/24)return;\n      if(Math.hypot(P.x-SCR.wp.x,P.z-SCR.wp.z)>16)return;\n      SCR.last=t;const al=ALM>0;drawHex(SCR.ctx,512,340,t,al);SCR.tex.needsUpdate=true;SCR.lm.color.setHex(al?0xff8a1a:0x00ffff)});\n    drawHex(SCR.ctx,512,340,0,false);tex.needsUpdate=true;\n    if(window.SV)SV.reg('node',{order:8,get:()=>({v:NODE.v}),set:d=>{setV(d&&d.v>=9?9:6,true)}});\n    /* download bar of the NODE screen (no text) */\n    const bar=document.createElement('div');bar.id='ndb';bar.style.cssText='display:none;position:absolute;left:50%;bottom:16%;width:min(60vw,520px);height:8px;transform:translateX(-50%);border:1px solid #88ffffaa;background:#0a222d;pointer-events:none';\n    bar.innerHTML='<i style=\"display:block;height:100%;width:0;background:linear-gradient(90deg,#0ff,#8ff);box-shadow:0 0 10px #0ff\"></i>';$('pz').appendChild(bar)\n  }catch(e){try{console.error('[NODE]',e)}catch(x){}}};\n\n/* ---------- interaction (aim like the card reader, E) ---------- */\nNODE.aim=function(){\n  if(!NODE.hit.length||P.y<=-9||DG.visible===false||!SCR||Math.hypot(P.x-SCR.wp.x,P.z-SCR.wp.z)>6)return false;\n  const h=rc.intersectObjects(NODE.hit,false)[0];return!!(h&&h.distance<3.4&&lineOk(h))};\nNODE.hint=()=>ALM>0?'NODE LOCKED  -  ALERT':'[E] ACCESS NODE';\nNODE.act=function(){\n  if(ALM>0){sfx();curIcon('\\u2757',100);return}                                                  /* alert / caution : error.mp3 */\n  try{sfxFile('menu.mp3')}catch(e){}\n  NODE.mode=1;try{$('pzb').click()}catch(e){}                                                    /* opens the pause screen : NODE flavour */\n  if(!(window.PZ&&PZ.on))NODE.mode=0};\n\n/* ---------- the NODE screen = a special pause ---------- */\nfunction profile(){                                                                              /* random speed, random stutters, exactly 1 s */\n  const n=10,w=[],d=[];let sw=0,sd=0;\n  for(let i=0;i<n;i++){w.push(Math.random()<.3?Math.random()*.03:.25+Math.random());d.push(.4+Math.random());sw+=w[i];sd+=d[i]}\n  const pts=[[0,0]];let t=0,p=0;for(let i=0;i<n;i++){t+=d[i]/sd;p+=w[i]/sw;pts.push([t,p])}pts[n]=[1,1];return pts}\nconst prog=(pts,t)=>{if(t>=1)return 1;if(t<=0)return 0;for(let i=1;i<pts.length;i++)if(t<=pts[i][0]){const a=pts[i-1],b=pts[i];return a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]||1)}return 1};\nNODE.profile=profile;NODE.prog=prog;\nconst barSet=(p,on)=>{const b=$('ndb');if(!b)return;b.style.display=on?'block':'none';b.firstChild.style.width=Math.round(p*100)+'%'};\nfunction setV(v,silent){NODE.v=v;if(MP){MP.g.visible=v>=9;MP.g.scale.y=v>=9?1:.001;if(v>=9&&!silent)MP.t0=performance.now()}}\nNODE.upgrade=function(){if(NODE.v<9){NODE.v=9;if(MP){MP.g.visible=true;MP.g.scale.y=.001;MP.t0=performance.now()}}};\nNODE.onPause=function(on){\n  const pz=$('pz'),t=$('pzt');if(!pz||!t)return;\n  if(on&&NODE.mode){t.textContent='NODE';pz.style.background='#02070bcc';NODE.dl={t0:performance.now(),prof:profile(),end:0};barSet(0,true)}   /* black at 80 % : the game shows through */\n  else{t.textContent='PAUSE';pz.style.background='';if(NODE.dl&&!NODE.dl.end)NODE.upgrade();NODE.mode=0;NODE.dl=null;barSet(0,false)}};\nNODE.frame=function(){                                                                           /* called by the pause screen every frame */\n  const d=NODE.dl;\n  if(d&&!d.end){const t=(performance.now()-d.t0)/DLMS;barSet(prog(d.prof,t),true);if(t>=1){d.end=performance.now();barSet(1,true);NODE.upgrade()}}\n  else if(d&&d.end&&performance.now()-d.end>300)barSet(0,false);\n  if(MP&&MP.g.visible&&MP.g.scale.y<1){const k=Math.min(1,(performance.now()-MP.t0)/700);MP.g.scale.y=Math.max(.001,1-Math.pow(1-k,3))}};\n\n/* ---------- the pause map : the 3 extra hexagons + 6 corridors, hidden until the NODE has been downloaded ---------- */\nNODE.mapInit=function(sc,TH,O,frame){\n  const cap=new T.MeshBasicMaterial({color:0x0c3445}),side=new T.MeshBasicMaterial({color:0x061c26}),lm=new T.LineBasicMaterial({color:0x66ffff}),g=new T.Group();\n  const hexAt=(x,z)=>{const gm=new T.ExtrudeGeometry(hexS(R),{depth:TH,bevelEnabled:false});gm.rotateX(-Math.PI/2);const m=new T.Mesh(gm,[cap,side]);m.position.set(x,0,z);g.add(m);\n    const e=new T.LineSegments(new T.EdgesGeometry(gm),lm);e.position.copy(m.position);g.add(e)};\n  const corr=(p,q)=>{const a=Math.atan2(q[1]-p[1],q[0]-p[0]),len=Math.hypot(q[0]-p[0],q[1]-p[1])-2*A,gm=new T.BoxGeometry(len,TH,3.4),m=new T.Mesh(gm,[side,side,cap,side,side,side]);\n    m.position.set(p[0]+Math.cos(a)*(A+len/2),TH/2,p[1]+Math.sin(a)*(A+len/2));m.rotation.y=-a;g.add(m);\n    const e=new T.LineSegments(new T.EdgesGeometry(gm),lm);e.position.copy(m.position);e.rotation.copy(m.rotation);g.add(e)};\n  bsTips().forEach(k=>{hexAt(k.apex[0],k.apex[1]);corr(k.a,k.apex);corr(k.b,k.apex)});\n  MP={g,O,frame,t0:0};sc.add(g);g.visible=NODE.v>=9;g.scale.y=NODE.v>=9?1:.001};\nNODE.mapRB=function(rb){                                                                         /* the 9 pillar map is bigger */\n  if(NODE.v<9||!MP)return rb;let m=rb;bsTips().forEach(k=>{m=Math.max(m,Math.hypot(k.apex[0]-MP.O.x,k.apex[1]-MP.O.z)+R+4)});return m};\n})();\n</script>\n"
+  },
+  {
+   "op": "replace",
+   "find": "['SHELLS',()=>shlInit()],",
+   "with": "['SHELLS',()=>shlInit()],['PILLARS',()=>bsPillars()],['NODE',()=>bsNode()],"
+  },
+  {
+   "op": "replace",
+   "find": "{const nd=window.ZN?ZN.aim():null;if(nd)HK='nwrd'}",
+   "with": "{const nd=window.ZN?ZN.aim():null;if(nd)HK='nwrd'}if(window.NODE&&NODE.aim())HK='node';"
+  },
+  {
+   "op": "replace",
+   "find": "if(HK=='nwrd'){ZN.act();return}",
+   "with": "if(HK=='node'){NODE.act();return}if(HK=='nwrd'){ZN.act();return}"
+  },
+  {
+   "op": "replace",
+   "find": "if(HK=='nwrd')return window.ZN?ZN.hint():'';",
+   "with": "if(HK=='node')return NODE.hint();if(HK=='nwrd')return window.ZN?ZN.hint():'';"
+  },
+  {
+   "op": "replace",
+   "find": "SHL.mapInit(sc,cm2,pzc,TH,O,frame);",
+   "with": "SHL.mapInit(sc,cm2,pzc,TH,O,frame);if(window.NODE)NODE.mapInit(sc,TH,O,frame);"
+  },
+  {
+   "op": "replace",
+   "find": "if(window.SHL)SHL.onPause(1);frame()}",
+   "with": "if(window.SHL)SHL.onPause(1);if(window.NODE)NODE.onPause(1);frame()}"
+  },
+  {
+   "op": "replace",
+   "find": "if(window.SHL)SHL.onPause(0);",
+   "with": "if(window.SHL)SHL.onPause(0);if(window.NODE)NODE.onPause(0);"
+  },
+  {
+   "op": "replace",
+   "find": "d=(window.SHL?SHL.mapRB(RB):RB)*1.08/Math.sin(f/2);",
+   "with": "d=(window.SHL?SHL.mapRB(window.NODE?NODE.mapRB(RB):RB):RB)*1.08/Math.sin(f/2);"
+  },
+  {
+   "op": "replace",
+   "find": "function frame(){if(!R2)return;zoneTint();",
+   "with": "function frame(){if(!R2)return;zoneTint();if(window.NODE)NODE.frame();"
+  },
+  {
+   "op": "replace",
+   "find": "function zoneTint(){if(!window.ZN||!CAPS.length)return;",
+   "with": "function zoneTint(){if(!window.ZN||!CAPS.length)return;if(!(window.SHL&&SHL.unlocked)){if(zsTxt!=='-'){zsTxt='-';pzs.textContent='';CAPS.forEach(m=>m.color.setHex(0x0c3445))}return}"
+  },
+  {
+   "op": "replace",
+   "find": "ui.style.display=SHL.unlocked?'block':'none';if(!SHL.unlocked)return;",
+   "with": "ui.style.display=SHL.unlocked&&!(window.NODE&&NODE.mode)?'block':'none';if(ui.style.display==='none')return;"
+  },
+  {
+   "op": "replace",
+   "find": "MS.g.visible=SHL.unlocked;if(MS.lc!==SHL.compact)layoutMap();",
+   "with": "MS.g.visible=SHL.unlocked&&!(window.NODE&&NODE.mode);if(MS.lc!==SHL.compact)layoutMap();"
+  },
+  {
+   "op": "replace",
+   "find": "pzBtn.style.display=GM.on?'flex':'none'",
+   "with": "pzBtn.style.display=GM.on&&!(window.NODE&&NODE.mode)?'flex':'none'"
+  },
+  {
+   "op": "replace",
+   "find": "KNOWN=['error.mp3','save.mp3','dev.mp3','cheat.mp3']",
+   "with": "KNOWN=['error.mp3','save.mp3','dev.mp3','cheat.mp3','menu.mp3']",
+   "count": "any"
+  }
+ ]
+}
