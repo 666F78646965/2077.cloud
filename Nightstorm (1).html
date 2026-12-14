@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nightstorm</title>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;overflow:hidden;background:#000}
+body{font-family:'Chakra Petch',system-ui,sans-serif;color:#fff;touch-action:manipulation}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+h1{position:fixed;left:calc(18px + env(safe-area-inset-left,0px));top:calc(16px + env(safe-area-inset-top,0px));font-size:clamp(22px,5vmin,38px);letter-spacing:.14em;text-shadow:0 0 22px rgba(255,255,255,.55)}
+nav{position:fixed;left:calc(16px + env(safe-area-inset-left,0px));top:calc(72px + env(safe-area-inset-top,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:calc(100% - 32px);display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:none}
+.panel{flex-shrink:0;margin-top:auto;padding:10px;border-radius:24px;background:linear-gradient(145deg,rgba(255,255,255,.12),rgba(255,255,255,.02) 55%,rgba(255,255,255,.07));border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 12px 40px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(14px) saturate(1.6);backdrop-filter:blur(14px) saturate(1.6)}
+.g+.g{margin-top:8px}
+button{width:100%;display:grid;place-items:center;color:rgba(255,255,255,.82);cursor:pointer;background:linear-gradient(160deg,rgba(255,255,255,.15),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.25);transition:background-color .2s,border-color .2s}
+button:hover{border-color:rgba(255,255,255,.6);background-color:rgba(255,255,255,.14)}
+button:focus-visible{outline:2px solid #fff;outline-offset:-3px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.m{position:relative;height:46px;border-radius:15px}
+.m::after{content:'+';position:absolute;right:16px;font-size:18px;opacity:.6}
+.open .m{background-color:rgba(255,255,255,.24);border-color:rgba(255,255,255,.65);color:#fff}
+.open .m::after{content:'−'}
+.s{display:grid;grid-template-rows:0fr;transition:grid-template-rows .55s cubic-bezier(.7,0,.2,1)}
+.s>div{min-height:0;overflow:hidden;display:grid;grid-template-columns:repeat(5,1fr);column-gap:6px;perspective:600px}
+.open .s{grid-template-rows:1fr}
+.s button{height:44px;margin-top:6px;border-radius:12px;opacity:0;visibility:hidden;transform:translateX(-80px) rotateY(75deg);transform-origin:left;transition:transform .5s cubic-bezier(.2,1.5,.3,1),opacity .3s,visibility .5s,background-color .2s}
+.open .s button{opacity:1;visibility:visible;transform:none;transition-delay:calc(var(--i)*40ms),calc(var(--i)*40ms),calc(var(--i)*40ms),0s}
+.s button.on{background-color:rgba(255,255,255,.32);border-color:#fff;color:#fff}
+@media (orientation:landscape){nav{width:300px}.panel{margin-bottom:auto}}
+@media (max-height:500px){h1{top:8px}nav{top:46px;bottom:6px}.panel{padding:6px;border-radius:18px}.g+.g{margin-top:4px}.m{height:34px;border-radius:11px}.s button{height:32px;margin-top:4px;border-radius:9px}svg{width:16px;height:16px}}
+</style>
+</head>
+<body>
+<h1>NIGHTSTORM</h1>
+<nav aria-label="Cloud views"><div class="panel"></div></nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const actions={
+  Horizon:{main:null,sub:[null,null,null,null,null,null,null,null,null,null]},
+  Abyss:{main:null,sub:[null,null,null,null,null,null,null,null,null,null]},
+  Eye:{main:null,sub:[null,null,null,null,null,null,null,null,null,null]},
+  Zenith:{main:null,sub:[null,null,null,null,null,null,null,null,null,null]},
+  Rift:{main:null,sub:[null,null,null,null,null,null,null,null,null,null]}
+};
+const palettes={
+  Spectrum:['#ff6a00','#8a2be2','#14ff6e','#d58cff','#1434c4'],
+  Violet:['#8a2be2','#6200ff'],
+  Mauve:['#dc9cff','#b35cc8'],
+  Midnight:['#0a2aa8','#1746e0'],
+  Orange:['#ff6a00','#ff8c1a'],
+  Green:['#14ff6e','#00c46a']
+};
+const views=[['Horizon',0,2.6,-2,0,-.28],['Abyss',3,-2.8,0,.6,.48],['Eye',-4,.3,2,1.6,.02],['Zenith',1,4.6,3,2.4,-1.2],['Rift',6,1.3,-5,-1.2,-.14]];
+const subs=['Spectrum','Violet','Mauve','Midnight','Orange','Green','Tempest','Strike','Dense','Zoom'];
+const lock='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.5v2"/></svg>';
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+const rgb=h=>{const c=new THREE.Color(h);return V(c.r,c.g,c.b)};
+
+const ren=new THREE.WebGLRenderer({powerPreference:'high-performance'});
+document.body.prepend(ren.domElement);
+
+const data=new Uint8Array(262144),base=new Uint8Array(65536);
+for(let i=0;i<65536;i++)base[i]=Math.random()*256;
+for(let y=0;y<256;y++)for(let x=0;x<256;x++){
+  const i=y*256+x;
+  data[i*4]=base[i];
+  data[i*4+1]=base[((y+17)&255)*256+((x+37)&255)];
+  data[i*4+3]=255;
+}
+const tex=new THREE.DataTexture(data,256,256,THREE.RGBAFormat);
+tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+tex.magFilter=tex.minFilter=THREE.LinearFilter;
+tex.needsUpdate=true;
+
+const U={
+  N:{value:tex},R:{value:new THREE.Vector2()},F:{value:1.1},D:{value:.66},
+  O:{value:V(0,2.6,-2)},A:{value:V(0,-.28,.96)},W:{value:V()},
+  P:{value:[0,1,2,3,4].map(()=>new THREE.Vector4(0,0,0,1))},
+  C:{value:[0,1,2,3,4].map(()=>V())}
+};
+
+const fragmentShader=`
+uniform sampler2D N;
+uniform vec2 R;
+uniform float F,D;
+uniform vec3 O,A,W;
+uniform vec4 P[5];
+uniform vec3 C[5];
+float nz(vec3 x){
+  vec3 p=floor(x),f=fract(x);
+  f=f*f*(3.-2.*f);
+  vec2 g=texture2D(N,(p.xy+vec2(37.,17.)*p.z+f.xy+.5)/256.).rg;
+  return mix(g.x,g.y,f.z);
+}
+float map(vec3 p){
+  vec3 q=p*1.15+W;
+  float f=.5*nz(q); q=q*2.02+W*.4;
+  f+=.25*nz(q); q=q*2.03;
+  f+=.125*nz(q); q=q*2.01+W*.6;
+  f+=.0625*nz(q);
+  float h=1.-smoothstep(.2,1.6,abs(p.y));
+  return clamp((f+h*.42-D)*3.4,0.,1.)*smoothstep(.15,1.4,length(p-O));
+}
+void main(){
+  vec2 u=(gl_FragCoord.xy-.5*R)/min(R.x,R.y);
+  vec3 side=normalize(cross(vec3(0.,1.,0.),A));
+  vec3 rd=normalize(A*F+side*u.x+cross(A,side)*u.y);
+  float k=abs(rd.y)<.001?.001:rd.y;
+  float h0=(-1.6-O.y)/k,h1=(1.6-O.y)/k;
+  float a=max(0.,min(h0,h1)),b=min(13.,max(h0,h1));
+  float t=a+.12*fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);
+  vec3 col=vec3(0.);
+  float al=0.;
+  for(int i=0;i<64;i++){
+    if(t>b||al>.97)break;
+    vec3 p=O+rd*t;
+    float s=.09+t*.014;
+    float d=map(p);
+    if(d>.01){
+      vec3 L=vec3(0.),dir=vec3(.001);
+      for(int j=0;j<5;j++){
+        vec3 v=P[j].xyz-p;
+        float r=length(v);
+        vec3 c=C[j]*(1.-smoothstep(P[j].w*.35,P[j].w,r))/(1.+r*r*1.1);
+        L+=c;
+        dir+=v/(r+.01)*dot(c,vec3(1.));
+      }
+      float sh=0.;
+      if(dot(L,vec3(1.))>.01)sh=clamp((d-map(p+normalize(dir)*.3))*1.8+.3,0.,1.6);
+      float o=min(d*s*3.2,1.);
+      col+=(1.-al)*o*L*(.2+1.9*sh);
+      al+=(1.-al)*o;
+    }
+    t+=s;
+  }
+  float m=max(col.r,max(col.g,col.b));
+  float v=1.-exp(-m*1.6);
+  gl_FragColor=vec4(mix(col/(m+.0001),vec3(1.),v*v*v*.18)*v,1.);
+}`;
+
+const scene=new THREE.Scene(),eye=new THREE.Camera();
+scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:U,vertexShader:'void main(){gl_Position=vec4(position,1.);}',fragmentShader})));
+
+let quality=.55,pal='Spectrum',tempest=false,dense=false,zoom=false,wind=0,hit=0,last=performance.now(),frames=0,sum=0;
+const cur={x:0,y:2.6,z:-2,yaw:0,pit:-.28,f:1.1,d:.66},tgt={...cur};
+
+function size(){
+  ren.setPixelRatio(quality);
+  ren.setSize(innerWidth,innerHeight,false);
+  U.R.value.set(ren.domElement.width,ren.domElement.height);
+}
+addEventListener('resize',size);
+size();
+
+function reach(){
+  const o=U.O.value,a=U.A.value;
+  return o.y*a.y<0?Math.min(6,Math.max(2,-o.y/a.y)):4;
+}
+
+const bolts=[0,1,2].map(i=>({pos:V(),col:V(),t:-9,next:performance.now()/1000+i*.4}));
+function strike(b,now){
+  const r=()=>Math.random()-.5,p=palettes[pal];
+  b.pos.copy(U.O.value).addScaledVector(U.A.value,reach()+Math.random()*2);
+  b.pos.x+=r()*5;
+  b.pos.z+=r()*5;
+  b.pos.y=r()*1.2;
+  b.col=rgb(p[hit++%p.length]);
+  b.t=now;
+  b.next=now+(.8+Math.random()*2.6)*(tempest?.25:1);
+}
+const strikeAll=()=>bolts.forEach(b=>strike(b,performance.now()/1000));
+
+let ac;
+function beep(f){
+  ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+  ac.resume();
+  const t=ac.currentTime;
+  [['square',f,f*2.6,0,.05,.05],['sine',f*4,f*2,.045,.1,.14],['triangle',f*6,f*6,.1,.05,.07]].forEach(([type,from,to,delay,len,vol])=>{
+    const o=ac.createOscillator(),g=ac.createGain(),s=t+delay;
+    o.type=type;
+    o.frequency.setValueAtTime(from,s);
+    o.frequency.exponentialRampToValueAtTime(to,s+len);
+    g.gain.setValueAtTime(.0001,s);
+    g.gain.exponentialRampToValueAtTime(vol,s+.004);
+    g.gain.exponentialRampToValueAtTime(.0001,s+len);
+    o.connect(g);
+    g.connect(ac.destination);
+    o.start(s);
+    o.stop(s+len+.02);
+  });
+}
+
+const panel=document.querySelector('.panel');
+function mark(){
+  panel.querySelectorAll('.s button').forEach(b=>{
+    const s=b.getAttribute('aria-label');
+    b.classList.toggle('on',s===pal||(s==='Tempest'&&tempest)||(s==='Dense'&&dense)||(s==='Zoom'&&zoom));
+  });
+}
+function act(s){
+  if(palettes[s]){pal=s;strikeAll()}
+  else if(s==='Tempest')tempest=!tempest;
+  else if(s==='Strike')strikeAll();
+  else if(s==='Dense'){dense=!dense;tgt.d=dense?.54:.66}
+  else{zoom=!zoom;tgt.f=zoom?1.9:1.1}
+  mark();
+}
+function run(x){
+  if(typeof x==='function')x();
+  else if(x)window.open(x,'_blank','noopener');
+}
+views.forEach(([name,x,y,z,yaw,pit])=>{
+  const g=document.createElement('div');
+  g.className='g';
+  g.innerHTML=`<button class="m" aria-label="${name}" aria-expanded="false">${lock}</button><div class="s"><div>${subs.map((s,i)=>`<button style="--i:${i}" aria-label="${s}">${lock}</button>`).join('')}</div></div>`;
+  panel.append(g);
+  const main=g.firstChild;
+  main.onclick=()=>{
+    beep(440);
+    const open=!g.classList.contains('open');
+    panel.querySelectorAll('.g').forEach(e=>{e.classList.remove('open');e.firstChild.setAttribute('aria-expanded','false')});
+    g.classList.toggle('open',open);
+    main.setAttribute('aria-expanded',open);
+    Object.assign(tgt,{x,y,z,yaw,pit});
+    bolts[0].next=performance.now()/1000+.6;
+    if(open)setTimeout(()=>g.scrollIntoView({block:'nearest',behavior:'smooth'}),600);
+    run(actions[name].main);
+  };
+  g.querySelectorAll('.s button').forEach((b,i)=>b.onclick=()=>{
+    beep(780);
+    act(subs[i]);
+    run(actions[name].sub[i]);
+  });
+});
+mark();
+
+function loop(){
+  requestAnimationFrame(loop);
+  const ms=performance.now(),now=ms/1000,dt=Math.min((ms-last)/1000,.05);
+  sum+=ms-last;
+  last=ms;
+  if(++frames===30){
+    const avg=sum/30;
+    if(avg>30&&quality>.25){quality-=.08;size()}
+    else if(avg<19&&quality<.75){quality+=.05;size()}
+    frames=sum=0;
+  }
+  const ease=1-Math.exp(-dt*1.7);
+  for(const key in cur)cur[key]+=(tgt[key]-cur[key])*ease;
+  const o=U.O.value.set(cur.x+Math.sin(now*.11)*.4,cur.y+Math.sin(now*.17)*.12,cur.z+Math.cos(now*.09)*.4);
+  const yaw=cur.yaw+Math.sin(now*.07)*.08;
+  const a=U.A.value.set(Math.sin(yaw)*Math.cos(cur.pit),Math.sin(cur.pit),Math.cos(yaw)*Math.cos(cur.pit));
+  wind+=dt*(tempest?.3:.12);
+  U.W.value.set(wind,wind*.25,wind*1.3);
+  U.F.value=cur.f;
+  U.D.value=cur.d;
+  bolts.forEach((b,i)=>{
+    if(now>b.next)strike(b,now);
+    const g=now-b.t,power=5*(Math.exp(-g*3)+.8*Math.exp(-Math.abs(g-.2)*22)+.6*Math.exp(-Math.abs(g-.42)*18));
+    U.P.value[i].set(b.pos.x,b.pos.y,b.pos.z,.5+g*5);
+    U.C.value[i].copy(b.col).multiplyScalar(power);
+  });
+  const k=reach(),p=palettes[pal],n=p.length,flat=Math.hypot(a.x,a.z);
+  [-1,1].forEach((dir,j)=>{
+    const x=dir*(1.7+Math.sin(now*.35+j*2)*.8),far=k+j*.8;
+    U.P.value[3+j].set(o.x+a.x*far+a.z/flat*x,Math.sin(now*.5+j*3)*.5,o.z+a.z*far-a.x/flat*x,9);
+    const step=now*.12+j*2.5,i=Math.floor(step);
+    U.C.value[3+j].copy(rgb(p[i%n])).lerp(rgb(p[(i+1)%n]),Math.max(0,(step-i-.7)/.3)).multiplyScalar(1.7);
+  });
+  ren.render(scene,eye);
+}
+loop();
+</script>
+</body>
+</html>
