@@ -1,0 +1,44 @@
+{
+ "format": "hexagon-patch/1",
+ "title": "The pools with screens (A, B) are open hexagonal tubes down to half-way to the hive, crossing the concrete through hexagonal holes",
+ "requires": [
+  2
+ ],
+ "ops": [
+  {
+   "op": "insert_before",
+   "find": "const BK=window.BUNK={",
+   "text": "/* ---------- hexagon_6 : the two pools with screens (towers A and B) are OPEN hexagonal tubes going down to half-way between the big concrete structure and the hive.\n   The tubes cross the concrete : every horizontal concrete surface (socket floor, bunker roof and bottom, bunker inside floor and ceiling) gets a hexagonal hole. ---------- */\nconst TUBE_R=14.47;                                                                               /* hole : a hair bigger than the tube (outer corner radius 14.45) */\nconst TUBES=()=>[[CX[0],CZ[0],WM],[CX[1],CZ[1],blk]];                                              /* same dark material as the hall above : A = WM, B = blk */\nfunction holeDisc(rad,seg,cx,cz,up,mat){                                                          /* a disc of the concrete with a hexagonal hole for each tube that crosses it */\n  const sh=new T.Shape();sh.absarc(0,0,rad,0,Math.PI*2,false);\n  TUBES().forEach(([tx,tz])=>{const dx=tx-cx,dz=tz-cz;if(Math.hypot(dx,dz)+TUBE_R>rad)return;\n    const h=new T.Path(),sy=up?-dz:dz;                                                              /* the disc is laid flat by a rotation about x : shape y -> world -z (up) or +z (down) */\n    for(let k=0;k<6;k++){const a=Math.PI/6+k*Math.PI/3,x=dx+Math.cos(a)*TUBE_R,y=sy+Math.sin(a)*TUBE_R;if(k)h.lineTo(x,y);else h.moveTo(x,y)}\n    h.closePath();sh.holes.push(h)});\n  const m=new T.Mesh(new T.ShapeGeometry(sh,seg),mat);m.rotation.x=up?-Math.PI/2:Math.PI/2;return m}\nfunction buildTubes(UW,YBOT){\n  const hive=window.SHL&&SHL.cells&&SHL.cells[0]?SHL.cells[0].fy+H:WY-188+H/2,           /* top of the hive (ring 1) */\n        yTop=LOW-2+.05,yMid=(YBOT+hive)/2,len=yTop-yMid;                                        /* from the bottom of the hall walls to half-way between the bunker and the hive */\n  BK.tubeBottom=yMid;\n  TUBES().forEach(([tx,tz,mat])=>{for(let k=0;k<6;k++){const a=k*Math.PI/3,m=new T.Mesh(new T.BoxGeometry(.4,len,R+.4),mat);\n    m.position.set(tx+Math.cos(a)*(A+.2),(yTop+yMid)/2,tz+Math.sin(a)*(A+.2));m.rotation.y=-a;m.userData.tube=1;UW.add(m)}})}\n"
+  },
+  {
+   "op": "replace",
+   "find": "const top=new T.Mesh(new T.CircleGeometry(16.9,64),conMat(6,6,true));top.rotation.x=-Math.PI/2;top.position.set(c.p[0],YT-.01,c.p[1]);UW.add(top)});",
+   "with": "const top=holeDisc(16.9,64,c.p[0],c.p[1],true,conMat(.125,.125,true));top.position.set(c.p[0],YT-.01,c.p[1]);UW.add(top)});"
+  },
+  {
+   "op": "replace",
+   "find": "let m=new T.Mesh(new T.CircleGeometry(rd,128),conMat(10,10,true));m.rotation.x=-Math.PI/2;m.position.set(cx,YB,cz);UW.add(m);",
+   "with": "let m=holeDisc(rd,128,cx,cz,true,conMat(.125,.125,true));m.position.set(cx,YB,cz);UW.add(m);"
+  },
+  {
+   "op": "replace",
+   "find": "m=new T.Mesh(new T.CircleGeometry(rd,128),conMat(10,10,true));m.rotation.x=Math.PI/2;m.position.set(cx,YBOT,cz);UW.add(m);",
+   "with": "m=holeDisc(rd,128,cx,cz,false,conMat(.125,.125,true));m.position.set(cx,YBOT,cz);UW.add(m);"
+  },
+  {
+   "op": "replace",
+   "find": "let m=new T.Mesh(new T.CircleGeometry(rin,128),conMat(10,10,true));m.rotation.x=-Math.PI/2;m.position.y=fy;z.root.add(m);",
+   "with": "let m=holeDisc(rin,128,z.cx,z.cz,true,conMat(.125,.125,true));m.position.y=fy;z.root.add(m);"
+  },
+  {
+   "op": "replace",
+   "find": "m=new T.Mesh(new T.CircleGeometry(rin,128),conMat(10,10,true));m.rotation.x=Math.PI/2;m.position.y=z.yTop-.6;z.root.add(m)},",
+   "with": "m=holeDisc(rin,128,z.cx,z.cz,false,conMat(.125,.125,true));m.position.y=z.yTop-.6;z.root.add(m)},"
+  },
+  {
+   "op": "replace",
+   "find": "BK.geo={YB,YT,YBOT,D2,circ};",
+   "with": "buildTubes(UW,YBOT);BK.geo={YB,YT,YBOT,D2,circ};"
+  }
+ ]
+}
