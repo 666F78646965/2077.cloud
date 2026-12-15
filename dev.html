@@ -923,7 +923,7 @@ function rooms(){DG.updateMatrixWorld(true);const bx=(w,h,d,m,x,y,z)=>{const q=n
    L={g,pv,mr,o:0,tgt:0,item:null,in:DG.localToWorld(new T.Vector3(x-nx*.3,0,z-nz*.3)).setY(1.7),out:DG.localToWorld(new T.Vector3(x+nx*1.1,0,z+nz*1.1)).setY(1.7),yaw:Math.atan2(-(f.x-w0.x),-(f.z-w0.z))};
   b.userData.L=d.userData.L=L;LKT.push(b,d);LKS.push(L);
   if(poster){pidx=LKS.length-1;L.poster=1;const pm=new T.MeshBasicMaterial({color:0x1a1a1f}),q=new T.Mesh(new T.PlaneGeometry(1,1),pm),fit=a=>{let w=.62,h=w/a;if(h>1.42){h=1.42;w=h*a}q.scale.set(w,h,1)};q.position.set(.35,.79,-.004);q.rotation.y=Math.PI;fit(.75);pv.add(q);
-   new T.TextureLoader().load('img/girl.png',t=>{pm.map=t;pm.color.set(0xffffff);pm.needsUpdate=true;fit(t.image.width/t.image.height)})}};
+   new T.TextureLoader().load('girl.png',t=>{pm.map=t;pm.color.set(0xffffff);pm.needsUpdate=true;fit(t.image.width/t.image.height)})}};
  for(let i=0;i<5;i++){mk(43.4+.8*i,3.1,0,0,i==0);mk(43.4+.8*i,8,Math.PI,i==2,i==4)}
  LKS.map((_,i)=>i).filter(i=>i!=pidx).sort(()=>rnd()-.5).slice(0,4).forEach((i,j)=>{const k=['lamp','card','usb','mp3'][j];LKS[i].item=k;addItem(LKS[i],k)});mkDock();mkBall()}
 function lockerTick(dt){LKS.forEach(L=>{if(L.o>.5)L.seen=1;L.o+=clamp(L.tgt-L.o,-dt*2.5,dt*2.5);L.pv.rotation.y=-L.o*1.7*(L.mr?-1:1)});
