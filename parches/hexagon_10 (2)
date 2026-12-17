@@ -1,0 +1,117 @@
+{
+ "format": "hexagon-patch/1",
+ "title": "The hash starts at the NODE (map update + USB 1337 carried), runs only with the key plugged under the screen (port visible when crouched), pauses on alert / caution, Sprite ID + progress on the NODE screen, pseudo + amount in the pause menu, Sprite ID kept loaded (only sprite.key + PIN are asked)",
+ "requires": [
+  2,
+  3,
+  4,
+  9
+ ],
+ "ops": [
+  {
+   "op": "replace",
+   "find": "function check(){if(!S.started&&pauseOpen())startOnce()}\nconst pz=",
+   "with": "function check(){}                                                                       /* hexagon_10 : the pause menu starts nothing any more (activation : the NODE + the USB key) */\nconst pz="
+  },
+  {
+   "op": "replace",
+   "find": "function draw(){const h=hud();if(!h.g||!h.o)return;",
+   "with": "function draw(){const h=hud();if(!h.g||!h.o)return;{const bx=document.getElementById('hx7-hud');if(bx)bx.style.display=(window.HX10&&HX10.shown())?'':'none'}   /* hexagon_10 : the text appears only after the activation */"
+  },
+  {
+   "op": "replace",
+   "find": "S.proof='REJECTED '+why;draw();launch()}",
+   "with": "S.proof='REJECTED '+why;draw();sync10()}"
+  },
+  {
+   "op": "replace",
+   "find": "if(P.n>=CFG.target){S.stage=CFG.stages;S.stageName='COMPLETE';draw()}else launch()})}",
+   "with": "if(P.n>=CFG.target){S.stage=CFG.stages;S.stageName='COMPLETE';draw()}else sync10()})}"
+  },
+  {
+   "op": "insert_before",
+   "find": "/* ---------- console / tests ---------- */",
+   "text": "/* ---------- hexagon_10 : the chain is paused / resumed from outside (USB key, alert, caution) ---------- */\nfunction begin10(){if(S.started)return;S.started=true;resetChain();S.proof='UNVERIFIED';draw()}                  /* a new chain, but nothing is computed yet */\nfunction pause10(){if(!S.running)return;++gen;stopWork();S.running=false;draw()}                              /* the proof P is kept as it is */\nfunction resume10(){if(!S.started||S.running||S.verifying||P.n>=CFG.target)return;launch()}                    /* continues from P.n / P.last */\nfunction sync10(){if(window.HX10&&HX10.wantHash())resume10();else pause10()}\n\n"
+  },
+  {
+   "op": "replace",
+   "find": "window.HX9={cfg:CFG,proof:()=>get(),",
+   "with": "window.HX9={cfg:CFG,begin:begin10,pause:pause10,resume:resume10,proof:()=>get(),"
+  },
+  {
+   "op": "replace",
+   "find": "h.g.textContent='SIM $'+S.earned.toFixed(2);",
+   "with": "h.g.textContent='$IM '+S.earned.toFixed(2);"
+  },
+  {
+   "op": "replace",
+   "count": 2,
+   "find": "color:#FFA040;font-size:11px;font-weight:600;letter-spacing:.06em;margin-top:2px;text-shadow:0 0 6px rgba(255,160,64,.35)",
+   "with": "color:#FFE600;font-size:11px;font-weight:600;letter-spacing:.06em;margin-top:2px;text-shadow:0 0 6px rgba(255,230,0,.4)"
+  },
+  {
+   "op": "replace",
+   "find": "color:#FFA040;font-size:10px;font-weight:600;letter-spacing:.06em;opacity:.8;text-shadow:0 0 6px rgba(255,160,64,.3)",
+   "with": "color:#FFE600;font-size:10px;font-weight:600;letter-spacing:.06em;opacity:.8;text-shadow:0 0 6px rgba(255,230,0,.35)"
+  },
+  {
+   "op": "replace",
+   "find": "function drawHex(c,W,Hh,t,al){",
+   "with": "function drawHex(c,W,Hh,t,al){if(window.HX10&&HX10.drawScreen&&HX10.drawScreen(c,W,Hh,t,al))return;"
+  },
+  {
+   "op": "replace",
+   "find": "drawHex(SCR.ctx,512,340,0,false);tex.needsUpdate=true;",
+   "with": "drawHex(SCR.ctx,512,340,0,false);tex.needsUpdate=true;if(window.HX10&&HX10.build)HX10.build(g);"
+  },
+  {
+   "op": "replace",
+   "find": "if(window.NODE&&NODE.aim())HK='node';",
+   "with": "if(window.NODE&&NODE.aim())HK='node';if(window.HX10&&HX10.aim())HK='usb10';"
+  },
+  {
+   "op": "replace",
+   "find": "if(HK=='node'){NODE.act();return}",
+   "with": "if(HK=='usb10'){HX10.act();return}if(HK=='node'){NODE.act();return}"
+  },
+  {
+   "op": "replace",
+   "find": "if(HK=='node')return NODE.hint();",
+   "with": "if(HK=='usb10')return HX10.hint();if(HK=='node')return NODE.hint();"
+  },
+  {
+   "op": "replace",
+   "find": "if(CR.near&&!CR.on)return '[SHIFT] CRAWL';",
+   "with": "if(CR.near&&!CR.on&&!(window.HX10&&HX10.nodeOnly()))return '[SHIFT] CRAWL';"
+  },
+  {
+   "op": "replace",
+   "find": "function crawlTick(dt){",
+   "with": "function crawlTick(dt){if(window.HX10)HX10.nr0();"
+  },
+  {
+   "op": "replace",
+   "find": "||VG.st!='wall'&&Math.abs(u-UB)<1.3&&v>-2.1&&v<-.5);",
+   "with": "||VG.st!='wall'&&Math.abs(u-UB)<1.3&&v>-2.1&&v<-.5||(window.HX10&&HX10.near()));"
+  },
+  {
+   "op": "insert_before",
+   "find": "function vLoad(o){",
+   "text": "/* hexagon_10 : the Sprite ID (public data) stays loaded for the whole game : an in-game save / load only asks for sprite.key + PIN.  The canonical payload is rebuilt from the loaded profile. */\nfunction memId(p){try{const q=parsePayload('SAVE1|'+p.name+'|'+p.strut+'|'+p.mode+'|'+p.pub+'|'+p.id+'|'+p.created+'|'+p.tz);return{f:q.f,payload:q.payload,name:'memory',mem:true}}catch(e){return null}}\n"
+  },
+  {
+   "op": "replace",
+   "find": "if(!o.keepL){L.id=L.key=L.save=null}",
+   "with": "if(!o.keepL){L.id=L.key=L.save=null}if((saving||restoring)&&!L.id&&SPRITE.profile)L.id=memId(SPRITE.profile);"
+  },
+  {
+   "op": "replace",
+   "find": "const rows=[slot('id','SPRITE ID','image/png,image/*,.png','PNG WITH QR CODE',false),slot('key'",
+   "with": "const rows=[(L.id&&L.mem)?h('div',{class:'sd-field'},h('label',{text:'SPRITE ID'}),h('span',{class:'sd-hint sd-ok',style:'margin:0',text:'LOADED  '+L.id.f.name+'  '+SPRITE.profile.id})):slot('id','SPRITE ID','image/png,image/*,.png','PNG WITH QR CODE',false),slot('key'"
+  },
+  {
+   "op": "append_body",
+   "text": "<script id=\"hx10_node\">\n/* ===================================================================================================\n   hexagon_10  -  the hash is started from the NODE, with the USB 1337 key plugged under its screen\n   ---------------------------------------------------------------------------------------------------\n   ACTIVATION  (once)   the NODE download (the map update) ends  AND  the player carries the USB 1337 key\n                        (in his inventory, or already plugged in the NODE)  ->  the screen of the NODE switches to the\n                        Sprite ID + progress bar, and the HUD text of the hash appears.  The pause menu no longer starts anything.\n   USB PORT             a small rectangle under the lower part of the NODE screen, visible ONLY when the player is crouched.\n                        Aim it from close range, [E] : plug the key / take it back, at any time.\n   HASH RUNS            only while   activated  +  key plugged  +  no red alert / yellow caution (ALM == 0).\n                        Unplugging, an alert or a caution pauses the chain ; it resumes by itself where it stopped\n                        (the chain of hexagon_9 is resumable) : no new activation is needed.\n   SAVE                 SV.reg('hx10') : { act, plug }  (the chain itself is saved by hexagon_9 : SV.reg('hx9')).\n   PAUSE MENU           pseudo + crypto amount next to the save icon (the Sprite ID stays loaded all along the game).\n   CROUCH               a crouch is possible near the NODE (like near the vent entrance), so the port can be reached.\n   =================================================================================================== */\n(function(){'use strict';\nif(window.HX10)return;\nconst $=id=>document.getElementById(id),ST={act:0,plug:0},TIP=t=>{try{tipMsg(t,2600)}catch(e){}};\nlet G=null,nodeOnly=false;\nconst X=window.HX10={st:ST};\n\n/* ---------- state helpers ---------- */\nconst alarm=()=>{try{return ALM|0}catch(e){return 0}};\nconst crouched=()=>{try{return CR.k>.55&&P.y>-9&&!!go}catch(e){return false}};\nlet doneAt=0;                                                                                  /* the HUD text disappears 2 s after 100 % + proof check */\nX.shown=()=>!!ST.act&&!(doneAt&&performance.now()-doneAt>=2000);\nX.wantHash=()=>!!(ST.act&&ST.plug&&alarm()===0);\nfunction sync(){\n  const H=window.HX9,M=window.HX7_MINER;if(!H||!M)return;\n  if(ST.act&&!M.started&&!M.verifying)H.begin();\n  if(X.wantHash())H.resume();else H.pause()}\nX.sync=sync;\n\n/* ---------- activation : at the end of the NODE download (= the map update is loaded) ---------- */\nfunction onNode(){\n  if(ST.act)return;\n  let key=false;try{key=!!INV.usb}catch(e){}\n  if(!key&&!ST.plug)return;\n  ST.act=1;if(window.HX9)HX9.begin();sync()}\nif(window.NODE&&typeof NODE.upgrade==='function'){const o=NODE.upgrade;NODE.upgrade=function(){const r=o.apply(this,arguments);try{onNode()}catch(e){console.error('[HX10]',e)}return r}}\n\n/* ---------- the USB port + the key, built into the NODE group (hook : bsNode) ---------- */\nX.build=function(g){\n  if(G||!g)return;\n  try{\n    const MB=(c,o)=>new T.MeshBasicMaterial(Object.assign({color:c},o||{})),grp=new T.Group(),PY=.81,PZ=.12;       /* the plate front face is at z = .12 ; the shelf (y .845 .. .915) is above */\n    const fr=new T.Mesh(new T.PlaneGeometry(.23,.085),MB(0x00ffff));fr.position.set(0,PY,PZ+.0015);grp.add(fr);       /* thin cyan frame */\n    const hole=new T.Mesh(new T.PlaneGeometry(.21,.065),MB(0x01080b));hole.position.set(0,PY,PZ+.0025);grp.add(hole);   /* the dark opening */\n    const key=new T.Group(),cv=document.createElement('canvas');cv.width=256;cv.height=128;\n    {const x=cv.getContext('2d');if(x){x.fillStyle='#1a1d26';x.fillRect(0,0,256,128);x.fillStyle='#8ff';x.textAlign='center';x.textBaseline='middle';x.font='bold 64px monospace';x.fillText('1337',128,64)}}\n    key.add(new T.Mesh(new T.BoxGeometry(.3,.07,.14),MB(0x252a36)));\n    const pl=new T.Mesh(new T.BoxGeometry(.14,.045,.1),MB(0xc9ced8));pl.position.x=.22;key.add(pl);\n    const f=new T.Mesh(new T.PlaneGeometry(.26,.12),MB(0xffffff,{map:new T.CanvasTexture(cv)}));f.rotation.x=-Math.PI/2;f.position.y=.036;key.add(f);\n    key.scale.setScalar(.8);key.rotation.y=Math.PI/2;key.position.set(0,PY,PZ+.29*.8);key.visible=false;grp.add(key);    /* the plug goes into the plate, the body stays under the shelf */\n    const hit=new T.Mesh(new T.BoxGeometry(.3,.07,.2),new T.MeshBasicMaterial({visible:false}));hit.position.set(0,PY,PZ+.1);grp.add(hit);\n    grp.visible=false;g.add(grp);\n    g.updateWorldMatrix(true,true);const wp=new T.Vector3(0,PY,.5);g.localToWorld(wp);\n    G={grp:grp,key:key,hit:hit,hole:hole,fr:fr,wp:wp};refresh()\n  }catch(e){try{console.error('[HX10] build',e)}catch(x){}}};\nfunction refresh(){if(!G)return;G.grp.visible=crouched();G.key.visible=!!ST.plug}\nX.near=function(){                                          /* crouch is allowed near the NODE (hook : crawlTick) */\n  if(!G)return false;let ok=false;try{ok=P.y>-9&&Math.hypot(P.x-G.wp.x,P.z-G.wp.z)<2.4}catch(e){}\n  if(ok)nodeOnly=true;return ok};\nX.nr0=()=>{nodeOnly=false};X.nodeOnly=()=>nodeOnly;\n\n/* ---------- aim / hint / action (hooks : aimTick, hint, act) ---------- */\nX.aim=function(){\n  if(!G||!crouched())return false;\n  try{const h=rc.intersectObject(G.hit,false)[0];return!!(h&&h.distance<1.7&&lineOk(h))}catch(e){return false}};\nX.hint=()=>ST.plug?'[E] TAKE THE USB KEY BACK':(INV.usb?'[E] PLUG THE USB KEY':'USB PORT');\nfunction plug(){ST.plug=1;INV.usb=false;try{invDraw()}catch(e){}try{sfxFile('save.mp3')}catch(e){}refresh();sync()}\nfunction unplug(){ST.plug=0;INV.usb=true;try{invDraw()}catch(e){}try{sfxFile('menu.mp3')}catch(e){}refresh();sync()}\nX.act=function(){if(ST.plug)unplug();else if(INV.usb)plug();else{try{sfx()}catch(e){}}};\n\n/* ---------- the NODE screen while the hash is on : Sprite ID + progress bar (hook : drawHex) ---------- */\nX.drawScreen=function(c,W,Hh,t,al){\n  if(!ST.act)return false;\n  const M=window.HX7_MINER,Hx=window.HX9,tg=(Hx&&Hx.cfg&&Hx.cfg.target)||1e6,p=M?Math.min(1,M.hashes/tg):0,pr=window.SPRITE&&SPRITE.profile;\n  const base=al?'255,138,26':'60,230,255',edge=al?'255,150,50':'120,255,255',al2=alarm();\n  c.fillStyle='#02070b';c.fillRect(0,0,W,Hh);\n  const g=c.createRadialGradient(W/2,Hh/2,4,W/2,Hh/2,W*.55);g.addColorStop(0,'rgba('+base+',.14)');g.addColorStop(1,'rgba('+base+',0)');c.fillStyle=g;c.fillRect(0,0,W,Hh);\n  const mono='ui-monospace,Menlo,Consolas,\"Courier New\",monospace';\n  c.textAlign='center';c.textBaseline='middle';\n  c.font='bold 21px '+mono;c.shadowColor='rgb('+base+')';c.shadowBlur=9;c.fillStyle='rgb('+edge+')';\n  c.fillText(pr?pr.id:'NO SPRITE ID',W/2,112);c.shadowBlur=0;                                   /* A..F \\u00d7 identifier */\n  const bx=56,bw=W-112,by=164,bh=20;\n  c.strokeStyle='rgba('+edge+',.9)';c.lineWidth=2;c.strokeRect(bx,by,bw,bh);\n  c.fillStyle='rgba('+base+',.16)';c.fillRect(bx+2,by+2,bw-4,bh-4);\n  const fw=Math.round((bw-4)*p);\n  if(fw>0){const lg=c.createLinearGradient(bx,0,bx+bw,0);lg.addColorStop(0,'rgba('+base+',.55)');lg.addColorStop(1,'rgb('+edge+')');c.fillStyle=lg;c.fillRect(bx+2,by+2,fw,bh-4);\n    c.fillStyle='rgba(255,255,255,.22)';const sx=bx+2+((t*60)%46);for(let x=sx-46;x<bx+2+fw;x+=46)if(x>bx+2)c.fillRect(x,by+2,6,bh-4)}\n  c.font='bold 34px '+mono;c.shadowColor='rgb('+base+')';c.shadowBlur=8;c.fillStyle='rgb('+edge+')';\n  c.fillText((p>=1?100:Math.floor(p*100))+' %',W/2,228);c.shadowBlur=0;\n  const run=M&&M.running&&!M.verifying;\n  const st=p>=1?'COMPLETE':M&&M.verifying?'VERIFYING SAVE':al2===1?'PAUSED  -  ALERT':al2===2?'PAUSED  -  CAUTION':!ST.plug?'PAUSED  -  NO USB KEY':run?'HASHING':'STANDBY';\n  c.font='bold 13px '+mono;c.fillStyle='rgba('+edge+','+(run&&Math.sin(t*6)>0?'1':'.6')+')';c.fillText(st,W/2,272);\n  c.fillStyle='rgba(0,0,0,.18)';for(let y=0;y<Hh;y+=4)c.fillRect(0,y,W,1);                       /* scan lines */\n  return true};\n\n/* ---------- pause menu : pseudo + crypto amount, next to the save icon ---------- */\n(function(){\n  const css=document.createElement('style');\n  css.textContent='#hx10n{display:none;position:absolute;z-index:2;right:calc(max(24px,calc(env(safe-area-inset-right) + 8px)) + 46px + 14px);top:max(16px,env(safe-area-inset-top));height:46px;max-width:44vw;'\n   +'flex-direction:column;justify-content:center;align-items:flex-end;text-align:right;pointer-events:none;user-select:none;font:12px/1.35 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;white-space:nowrap}'\n   +'#hx10n b{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-weight:700;color:#8ff;text-shadow:0 0 6px #0ff8}'\n   +'#hx10n i{display:block;font-style:normal;font-size:11px;font-weight:600;color:#14FF6E;text-shadow:0 0 6px rgba(20,255,110,.45)}';\n  (document.head||document.documentElement).appendChild(css);\n  let el=null,nm=null,am=null,last='';\n  function mk(){const pz=$('pz');if(!pz)return false;if(el&&el.parentNode===pz)return true;\n    el=document.createElement('div');el.id='hx10n';nm=document.createElement('b');am=document.createElement('i');el.append(nm,am);pz.appendChild(el);return true}\n  setInterval(()=>{\n    if(!mk())return;const pr=window.SPRITE&&SPRITE.profile;\n    if(!pr){el.style.display='none';return}\n    el.style.display='flex';const M=window.HX7_MINER,a=ST.act&&M?'$IM '+M.earned.toFixed(2):'';\n    const k=pr.name+'|'+a;if(k!==last){last=k;nm.textContent=pr.name;am.textContent=a;am.style.display=a?'block':'none'}},250)})();\n\n/* ---------- save : SV.reg('hx10')  { act, plug } ---------- */\nfunction reg(){if(window.SV&&typeof SV.reg==='function'){\n  SV.reg('hx10',{order:10,get:()=>({v:1,act:ST.act,plug:ST.plug}),\n    set:d=>{ST.act=d&&d.act?1:0;ST.plug=d&&d.plug?1:0;if(ST.plug){try{INV.usb=false;invDraw()}catch(e){}}refresh();sync()}});return true}return false}\nif(!reg()){let n=0;const iv=setInterval(()=>{if(reg()||++n>80)clearInterval(iv)},250)}\n\n/* ---------- loop : visibility of the port, and hash on / off ---------- */\nsetInterval(()=>{refresh();sync();const M=window.HX7_MINER;if(M){if(!doneAt&&M.done&&/^OK/.test(M.proof))doneAt=performance.now();else if(doneAt&&!M.done)doneAt=0}},200);\nif(window.NODE&&NODE.hit&&NODE.hit[0]&&NODE.hit[0].parent)X.build(NODE.hit[0].parent);     /* if the NODE already exists when this script runs */\n})();\n</script>\n\n"
+  }
+ ]
+}
