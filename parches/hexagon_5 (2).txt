@@ -1,0 +1,214 @@
+{
+ "format": "hexagon-patch/1",
+ "title": "Crowbar (rigid, sparks), gode without sparks, gode grows x2.7 in the photo locker, floor deposit with door stop sized to the tool",
+ "ops": [
+  {
+   "op": "replace",
+   "find": "function sparks(p,n,cnt){",
+   "with": "function sparks(p,n,cnt){if(X.noSpark)return;"
+  },
+  {
+   "op": "replace",
+   "find": "X.melee=function(){",
+   "with": "X.melee=function(rigid){const S=snd(),ob=S&&S.boing;X.noSpark=!rigid;if(rigid&&S&&S.clang)S.boing=S.clang;try{return X.melee0()}finally{if(S&&ob)S.boing=ob;X.noSpark=0}};X.melee0=function(){"
+  },
+  {
+   "op": "replace",
+   "find": "X.sparks=sparks;X.confetti=confetti;",
+   "with": "X.sparks=sparks;X.confetti=confetti;X.pAlive=()=>pAlive;"
+  },
+  {
+   "op": "insert_before",
+   "find": "/* ---- the object lying in / flying through the world ---- */",
+   "text": "/* ============================================================================================================\n   hexagon_5 : CROWBAR (rigid, keeps its sparks)  +  GODE sparks removed  +  GODE grows x2.7 in the photo locker\n               +  DEPOSIT on the floor : the door stops on the object, sized to its length\n   (inserted inside the WPX module, right after class Gd : everything below shares its scope)\n   ============================================================================================================ */\nconst GD={k:1,cur:1},GROW_X=2.7,TOOL_LEN=2.9;                        /* model units : both tools are 2.9 long on the z axis */\nWDEF[5]=Object.assign({},WDEF[4],{n:'CROWBAR',s:.3});\nSND.clang=function(v){if(!this.init())return;const g=v==null?1:v;this.nz(.09,.03,'bandpass',3600,2300,6,.32*g);this.tone('triangle',1700,1250,0,.12,.22*g,.7,.76);this.tone('square',2600,2100,0,.05,.07*g,.2,.22)};\nSND.swoosh=function(){if(!this.init())return;this.nz(.2,.07,'bandpass',950,320,1.2,.28)};\n/* ---- the crowbar : red steel bar, flat chisel tip on one end, curved claw on the other (the Half-Life one) ---- */\nlet CBMAT=null;\nfunction cbMats(){return CBMAT||(CBMAT={red:new T.MeshStandardMaterial({color:0xb3171a,roughness:.42,metalness:.55}),steel:new T.MeshStandardMaterial({color:0x8e959e,roughness:.3,metalness:.9})})}\nfunction cbMesh(roll){                                                /* long axis = z, claw curls towards +y ; roll : lying in the world, claw on its side */\n const M=cbMats(),g=new T.Group(),inner=new T.Group();\n const seg=(r,len,mat,y,z,rx)=>{const m=new T.Mesh(new T.CylinderGeometry(r,r,len,12),mat);m.position.set(0,y,z);m.rotation.x=rx;inner.add(m);return m};\n seg(.09,2.05,M.red,0,0,Math.PI/2);                                   /* shaft */\n const tp=new T.Mesh(new T.BoxGeometry(.26,.06,.55),M.steel);tp.position.set(0,.06,-1.25);tp.rotation.x=.32;inner.add(tp);   /* chisel tip */\n const R=.46,N=5,A=Math.PI*.58;                                       /* claw : arc of radius R, 104 degrees, curling up */\n for(let i=0;i<N;i++){const a0=A*i/N,a2=A*(i+1)/N,am=(a0+a2)/2;seg(.085,R*(a2-a0)+.02,i>=N-2?M.steel:M.red,R-R*Math.cos(am),1.0+R*Math.sin(am),Math.PI/2-am)}\n if(roll)inner.rotation.z=Math.PI/2;\n g.add(inner);return g}\nclass Cb extends Gd{                                                  /* in hand : same controls as the gode, but rigid (no flex shader) */\n constructor(){super();this.cb=1;this.d=WDEF[5];this.mesh.remove(this.body);this.body=cbMesh(0);this.mesh.add(this.body);this.mesh.traverse(o=>{o.userData.nc=1});this.holder.scale.set(this.d.s,this.d.s,-this.d.s)}\n shoot(){if(this.bo>0)return false;if((ST.rmb?1:ST.view)==1){this.bo=.5;SND.clang(1);return true}return false}\n swing(){if(this.sw>0||this.bo>0)return false;this.sw=.38;this.hit=0;SND.swoosh();return true}\n update(dt){\n  let rx=0,pz=0,rz=0;\n  if(this.bo>0){this.bo=Math.max(0,this.bo-dt);const k=this.bo/.5,w=Math.sin((1-k)*18)*k;rz=.05*w;pz=-.14*k*Math.sin((1-k)*Math.PI)}\n  if(this.sw>0){this.sw=Math.max(0,this.sw-dt);const k=1-this.sw/.38,ssm=x=>{x=cl(x,0,1);return x*x*(3-2*x)};\n   rx=k<.3?-.9*ssm(k/.3):k<.75?-.9+2.4*ssm((k-.3)/.45):1.5*(1-ssm((k-.75)/.25));pz=.5*Math.sin(Math.PI*cl(k*1.1,0,1));\n   if(!this.hit&&k>.5){this.hit=1;if(window.HIT)HIT.melee(true)}}                /* rigid : keeps its sparks */\n  this.mesh.rotation.x=rx;this.mesh.rotation.z=rz;this.mesh.position.z=pz}}\n/* ---- size of the tool lying in the world (the gode can grow) ---- */\nconst giSc=()=>GI.kind=='cb'?WDEF[5].s:WDEF[4].s*GD.cur;\nconst giLen=()=>TOOL_LEN*giSc();                                      /* metres along the long axis */\nconst giRad=()=>(GI.kind=='cb'?.09:.22)*giSc();\nfunction giApply(){\n const old=GI.rad;if(GI.g)GI.g.scale.setScalar(giSc());GI.rad=giRad();\n if(old>0&&GI.on&&GI.lk<0&&(GI.st=='rest'||GI.st=='wedge'))GI.pos.y+=GI.rad-old;      /* stays on the floor while it grows */\n if(GI.px)GI.px.scale.setScalar(Math.max(1,giLen()/.8));\n if(GI.st=='wedge'&&GI.wD)GI.kb=kbFor(GI.wD,GI.kind);\n if(GI.on&&GI.g&&GI.st=='rest'&&GI.lk>=0&&LKS[GI.lk])poseInLocker(LKS[GI.lk])}          /* in a locker : lying, leaning or standing so that it never goes through the walls */\nfunction heldApply(){const w=ST.w[4];if(w){const s=w.d.s*GD.cur;w.holder.scale.set(s,s,-s)}}\n/* ---- doors : geometry, the frame jamb, how far a door may close on an object ---- */\nconst isND=D=>!!D.rds;                                                 /* LV.S security doors (zone corridors) : no wedge there */\nconst smoothK=k=>k*k*(3-2*k);\nconst invSm=t=>.5-Math.sin(Math.asin(cl(1-2*t,-1,1))/3);                /* inverse of 3k^2-2k^3 */\nconst _dgc=new WeakMap();\nfunction doorGeom(D){                                                 /* floor point under the CLOSED centre, travel axis (towards open), across axis, half panel width, thickness, travel */\n const dm=D.dm,par=dm.parent,c=_dgc.get(D);if(c&&c.par===par)return c.g;\n const pr=dm.geometry.parameters||{},bw=pr.width||1,bd=pr.depth||1,hh=pr.height||7,hw=Math.max(bw,bd)/2,th=Math.min(bw,bd);let bx,bz,axl,W;\n if(D.bx!==undefined){bx=D.bx;bz=D.bz;axl=new T.Vector3(D.tx*D.sd,0,D.tz*D.sd);W=3.2}\n else if(RMD.includes(D)){bx=dm.position.x;bz=-5.98;axl=new T.Vector3(0,0,1);W=2*hw}\n else{bx=D.u;bz=dm.position.z;axl=new T.Vector3(D.dr||1,0,0);W=2*hw}\n par.updateWorldMatrix(true,false);\n const floor=par.localToWorld(new T.Vector3(bx,dm.position.y-hh/2,bz)),ax=axl.transformDirection(par.matrixWorld),g={floor,ax,perp:new T.Vector3(-ax.z,0,ax.x),hw,th,W};\n _dgc.set(D,{par,g});return g}\n/* a tool lying along the travel axis, pressed against the frame jamb (the side the panel never goes to) : the door can close until its edge touches the other end,\n   so the gap left is exactly the length of the tool */\nfunction kbFor(D,kind){const g=doorGeom(D),L=TOOL_LEN*(kind=='cb'?WDEF[5].s:WDEF[4].s*GD.cur);return invSm(cl(L/g.W,0,1))}\nconst gapPhys=D=>smoothK(D.k)*doorGeom(D).W;                          /* real opening : from the jamb to the leading edge of the panel */\nconst _held=new WeakSet();const isHeld=D=>_held.has(D);\nfunction depositDoor(D){\n const kind=ST.id==5?'cb':'gode',g=doorGeom(D);eqp(0);\n giSpawn(g.floor.clone(),new T.Vector3(),new T.Vector3(),kind);\n const s=-g.hw+giLen()/2;                                              /* touching the jamb, on the centre line of the doorway */\n GI.st='wedge';GI.wD=D;GI.wb=0;GI.wob=1;GI.kb=kbFor(D,kind);\n GI.pos.set(g.floor.x+g.ax.x*s,g.floor.y+GI.rad,g.floor.z+g.ax.z*s);\n GI.g.rotation.set(0,Math.atan2(g.ax.x,g.ax.z),0);GI.g.position.copy(GI.pos);GI.px.position.copy(GI.pos);\n if(kind=='cb')SND.clang(.5);else SND.boing(.5);\n tip(kind=='cb'?'CROWBAR LAID AT THE FRAME  -  THE DOOR STOPS ON IT':'GODE LAID AT THE FRAME  -  THE DOOR STOPS ON IT',2400)}\n/* aiming : the panel, the frames / the opening (door plane) and the floor in front of the door (bottom frame) all count */\nfunction aimDoor(){\n const o=rc.ray.origin,dv=rc.ray.direction,kind=ST.id==5?'cb':'gode';let best=null,bt=3.4;\n for(const D of doorsAll()){\n  if(!D.dm)continue;const g=doorGeom(D);\n  if(Math.hypot(o.x-g.floor.x,o.z-g.floor.z)>g.W+g.hw+4)continue;\n  if(D.k<kbFor(D,kind)-.03)continue;\n  let t=1e9;const h=rc.intersectObject(D.dm)[0];if(h&&h.distance<3.2)t=h.distance;\n  const dn=dv.x*g.perp.x+dv.z*g.perp.z;\n  if(Math.abs(dn)>1e-4){const tt=((g.floor.x-o.x)*g.perp.x+(g.floor.z-o.z)*g.perp.z)/dn;\n   if(tt>0&&tt<t){const qx=o.x+dv.x*tt-g.floor.x,qz=o.z+dv.z*tt-g.floor.z,qy=o.y+dv.y*tt-g.floor.y,s=qx*g.ax.x+qz*g.ax.z;if(s>-g.hw-.3&&s<g.W+g.hw&&qy>-.1&&qy<7)t=tt}}\n  if(dv.y<-1e-4){const tt=(g.floor.y-o.y)/dv.y;\n   if(tt>0&&tt<t){const qx=o.x+dv.x*tt-g.floor.x,qz=o.z+dv.z*tt-g.floor.z,s=qx*g.ax.x+qz*g.ax.z,c=qx*g.perp.x+qz*g.perp.z;if(s>-g.hw-.3&&s<g.hw+.3&&Math.abs(c)<.7)t=tt}}\n  if(t<bt&&lineOk({distance:t})){bt=t;best=D}}\n if(best){HK='wedge';ST.wdoor=best}}\n/* ---- lockers ---- */\nconst _lv=new T.Vector3();\nfunction lkAt(p){for(const L of LKS){if(!L.g)continue;L.g.updateWorldMatrix(true,false);_lv.copy(p);L.g.worldToLocal(_lv);if(Math.abs(_lv.x)<.36&&_lv.y>-.06&&_lv.y<2.25&&_lv.z>-.62&&_lv.z<.05)return L}return null}\nconst lkIn=p=>!!lkAt(p);\nfunction aimLocker(){\n const h=rc.intersectObjects(LKT,false)[0];if(!h||h.distance>3.2||!lineOk(h))return;\n const L=h.object.userData.L;if(!L||L.o<.6||L.tgt<.5)return;\n ST.wlk=L;HK='wedge'}\nconst _Z=new T.Vector3(0,0,1);\nfunction poseInLocker(L){                                             /* interior of a locker : x -.35..+.35, z -.6..0, y 0..2.2  (local) */\n const G=GI;if(!G.g)return;const r=G.rad*1.05+.004,Ln=giLen(),dx=.7-2*r,dz=.6-2*r,A=Math.hypot(dx,dz),s=Math.min(A,Ln),h=Math.sqrt(Math.max(0,Ln*Ln-s*s));\n /* short enough : it lies along the floor diagonal.  Longer : the lower end stays in the front-left floor corner, the body leans along the diagonal\n    towards the opposite wall, as far as the walls allow, and rises for the rest of its length (up to standing, 2.2 m high). */\n const e0=new T.Vector3(-.35+r,G.rad+.002,-r),dir=new T.Vector3(dx/A*s,h,-dz/A*s).normalize(),cen=e0.clone().addScaledVector(dir,Ln/2);\n L.g.updateWorldMatrix(true,false);\n const pos=L.g.localToWorld(cen),dw=dir.clone().transformDirection(L.g.matrixWorld);\n G.pos.copy(pos);G.g.quaternion.setFromUnitVectors(_Z,dw);G.g.position.copy(pos);if(G.px)G.px.position.copy(pos);G.lean=1;G.lk=LKS.indexOf(L)}\nfunction depositLocker(L){\n const kind=ST.id==5?'cb':'gode';eqp(0);L.g.updateWorldMatrix(true,false);\n giSpawn(L.g.localToWorld(new T.Vector3(0,.2,-.3)),new T.Vector3(),new T.Vector3(),kind);\n GI.st='rest';GI.t=0;GI.rt=0;GI.wob=1;GI.wD=null;GI.kb=0;poseInLocker(L);\n if(kind=='cb')SND.clang(.4);else SND.boing(.4);\n tip(kind=='cb'?'CROWBAR LEFT IN THE LOCKER':'LEFT IN THE LOCKER  -  CLOSE THE DOOR',2400)}\nconst depLabel=()=>ST.wlk?'[E] LEAVE IT IN THE LOCKER':'[E] LAY IT AT THE FRAME  -  THE DOOR STOPS ON IT';\n/* ---- the photo locker : the gode inside, door closed -> grow.mp3 and x2.7 ---- */\nlet _gt=0;\nfunction growTick(dt){\n _gt++;\n if(GI.on&&GI.st!='rest'&&GI.lk>=0){GI.lk=-1;GI.lean=0}\n if(GI.on&&GI.st=='rest'&&GI.lk<0&&(_gt%5)===0){const q=lkAt(GI.pos);if(q)poseInLocker(q)}      /* thrown into a locker : it ends up inside, properly posed */\n if(GD.cur!==GD.k){GD.cur+=(GD.k-GD.cur)*Math.min(1,dt*3.2);if(Math.abs(GD.k-GD.cur)<.003)GD.cur=GD.k;giApply();heldApply()}\n if(GD.k===1&&GI.on&&GI.kind=='gode'&&GI.st=='rest'&&(_gt%5)===0){\n  const L=LKS.find(x=>x.poster);\n  if(L&&L.o<.04&&L.tgt===0&&lkAt(GI.pos)===L){GD.k=GROW_X;try{sfxFile('grow.mp3')}catch(e){}tip('IT GREW  x'+GROW_X,3200)}}}\n\n"
+  },
+  {
+   "op": "replace",
+   "find": "held:0,wD:null,wb:0,wob:0}",
+   "with": "held:0,wD:null,wb:0,wob:0,kind:'gode',rigid:0,rad:0,kb:0,lk:-1,lean:0}"
+  },
+  {
+   "op": "replace",
+   "find": "function giSpawn(pos,vel,ang){",
+   "with": "function giSpawn(pos,vel,ang,kind){"
+  },
+  {
+   "op": "replace",
+   "find": "const g=new T.Group(),m=new T.Mesh(gdGeo(),gdMatW());g.add(m);g.scale.setScalar(.19);g.userData.nc=1;m.userData.nc=1;scene.add(g);",
+   "with": "const kd=kind||'gode',cbk=kd=='cb',g=new T.Group(),m=cbk?cbMesh(1):new T.Mesh(gdGeo(),gdMatW());g.add(m);GI.kind=kd;GI.rigid=cbk?1:0;g.scale.setScalar(cbk?WDEF[5].s:WDEF[4].s*GD.cur);g.userData.nc=1;m.traverse(o=>{o.userData.nc=1});scene.add(g);GI.lk=-1;GI.lean=0;"
+  },
+  {
+   "op": "replace",
+   "find": "g.position.copy(pos);px.position.copy(pos);g.rotation.set(rnd()*6,rnd()*6,rnd()*6)}",
+   "with": "g.position.copy(pos);px.position.copy(pos);g.rotation.set(rnd()*6,rnd()*6,rnd()*6);GI.rad=0;giApply()}"
+  },
+  {
+   "op": "replace",
+   "find": "SND.boing(.9);eqp(0);giSpawn(p,v,new T.Vector3(14,6.5,11));return true}",
+   "with": "if(W.cb)SND.clang(.9);else SND.boing(.9);eqp(0);giSpawn(p,v,new T.Vector3(14,6.5,11),W.cb?'cb':'gode');return true}"
+  },
+  {
+   "op": "replace",
+   "find": "else r=okU(p.x,p.z)||surfH(p.x,p.z)>0||",
+   "with": "else r=lkIn(p)||okU(p.x,p.z)||surfH(p.x,p.z)>0||"
+  },
+  {
+   "op": "replace",
+   "find": "p.set(P.x-Math.sin(yaw)*1.2,P.y-1.7+GR_R,P.z-Math.cos(yaw)*1.2);if(!okU(p.x,p.z))p.set(P.x,P.y-1.7+GR_R,P.z);",
+   "with": "p.set(P.x-Math.sin(yaw)*1.2,P.y-1.7+GI.rad+.01,P.z-Math.cos(yaw)*1.2);if(!okU(p.x,p.z))p.set(P.x,P.y-1.7+GI.rad+.01,P.z);"
+  },
+  {
+   "op": "replace",
+   "find": "else{GI.rt+=dt;const k=Math.min(1,dt*8);g.rotation.x*=1-k;g.rotation.z*=1-k}",
+   "with": "else{GI.rt+=dt;if(!GI.lean){const k=Math.min(1,dt*8);g.rotation.x*=1-k;g.rotation.z*=1-k}}"
+  },
+  {
+   "op": "replace",
+   "find": "if(typed)HIT.react(typed.t,h,VT1,'throw',v.length());",
+   "with": "if(typed){HIT.noSpark=GI.rigid?0:1;try{HIT.react(typed.t,h,VT1,'throw',v.length())}finally{HIT.noSpark=0}}"
+  },
+  {
+   "op": "replace",
+   "find": "p.copy(h.point).addScaledVector(VT2,.1);const dd=v.dot(VT2);",
+   "with": "p.copy(h.point).addScaledVector(VT2,.1);if(GI.rigid&&window.HIT&&v.length()>2.2){HIT.sparks(h.point,VT2,5);SND.clang(.5)}const dd=v.dot(VT2);"
+  },
+  {
+   "op": "replace",
+   "find": "GI.wob=1;if(Math.abs(dd)>3)SND.boing(.5)}",
+   "with": "GI.wob=1;if(Math.abs(dd)>3&&!GI.rigid)SND.boing(.5)}"
+  },
+  {
+   "op": "replace",
+   "find": "const gy=groundAt(p.x,p.z,p.y)+GR_R;",
+   "with": "const gy=groundAt(p.x,p.z,p.y)+GI.rad+.01;"
+  },
+  {
+   "op": "replace",
+   "find": "GI.wob=1;SND.boing(.4)}else{v.y=0;",
+   "with": "GI.wob=1;if(GI.rigid)SND.clang(.35);else SND.boing(.4)}else{v.y=0;"
+  },
+  {
+   "op": "insert_before",
+   "find": "X.holdStart=()=>{if(GI.on&&GI.st=='float')GI.held=1};",
+   "text": "/* ===== every door is a pusher =====\n   A closing door pushes what lies in its way (the gode, the crowbar, the ball, the bucket) towards the frame.  Against the jamb the object is jammed :\n   the door stops on it, the gap left is the length of the object.  The gode is flexible (elastic rebound), the crowbar rigid (hard stop, sparks).\n   LV.S security doors never hold : what is in their way is pushed aside.  (called by doorPl for every door, every frame) */\nconst _pu=[],_dst=new WeakMap();\nfunction pushList(g){\n _pu.length=0;const fy=g.floor.y;\n const add=(o,x,y,z,ex,pe)=>{const dx=x-g.floor.x,dz=z-g.floor.z,s=dx*g.ax.x+dz*g.ax.z,c=dx*g.perp.x+dz*g.perp.z;\n  if(Math.abs(c)<g.th/2+pe&&s>-g.hw-3&&s<g.W+g.hw+3&&y-fy>-.3&&y-fy<1)_pu.push({o,s,c,ex,pe})};\n if(GI.on&&GI.g&&(GI.st=='rest'||GI.st=='wedge')&&GI.lk<0){\n  const d=VT1.set(0,0,1).applyQuaternion(GI.g.quaternion),h=giLen()/2,r=GI.rad,da=Math.min(1,Math.abs(d.x*g.ax.x+d.z*g.ax.z)),dp=Math.min(1,Math.abs(d.x*g.perp.x+d.z*g.perp.z));\n  add(GI,GI.pos.x,GI.pos.y,GI.pos.z,da*h+Math.sqrt(1-da*da)*r,dp*h+Math.sqrt(1-dp*dp)*r)}      /* extents along the travel axis / across (a tube : its ends have no radius) */\n if(typeof BALLS!='undefined')for(const b of BALLS)if(b&&!b.dead&&b.g&&b.st=='floor')add(b,b.x,b.y,b.z,b.r,b.r);\n return _pu}\nfunction pushTo(p,g,ds,dc){\n const o=p.o,dx=g.ax.x*ds+g.perp.x*dc,dz=g.ax.z*ds+g.perp.z*dc;\n if(o===GI){GI.pos.x+=dx;GI.pos.z+=dz;GI.g.position.copy(GI.pos);if(GI.px)GI.px.position.copy(GI.pos)}\n else{o.x+=dx;o.z+=dz;if(o.g){o.g.position.x+=dx;o.g.position.z+=dz}\n  const va=o.vx*g.ax.x+o.vz*g.ax.z;if(ds<0&&va<0){o.vx-=va*g.ax.x;o.vz-=va*g.ax.z}}}\nX.wedge=function(D,kk){\n if(!D.dm)return kk;\n let st=_dst.get(D);if(!st){st={pk:kk,ct:0,km:0,jo:null,msg:0};_dst.set(D,st)}\n const closing=kk<st.pk-1e-7;let out=kk;\n try{\n  const g=doorGeom(D),se=smoothK(kk)*g.W-g.hw;                          /* leading edge of the panel after the proposed move, along the travel axis */\n  if(isND(D)&&X.sasBlock&&D.open&&kk<.2&&X.sasBlock(D)){            /* airlock : the second door refuses to open while an object holds the previous one */\n   D.open=false;D.pend=0;D.tm=0;if(now-st.msg>3){st.msg=now;try{tipMsg(X.SAS.msg,2800)}catch(e){}}}\n  let kmin=0,jo=null,still=false;\n  if(closing||st.ct||isND(D))for(const p of pushList(g)){\n   if(st.ct&&p.o===st.jo&&p.s-p.ex<=-g.hw+.06)still=true;               /* the object that holds the door is still against the jamb */\n   if(!(p.s+p.ex>se&&p.s-p.ex<se+2*g.hw))continue;                     /* not under the panel */\n   if(!closing)continue;\n   if(isND(D)){pushTo(p,g,0,(p.c>=0?1:-1)*(g.th/2+p.pe+.05)-p.c);continue}      /* LV.S door : the object is pushed aside, never wedges */\n   let s2=se-p.ex;const lim=-g.hw+p.ex;\n   if(s2<lim){s2=lim;const k2=invSm(cl(2*p.ex/g.W,0,1));if(k2>kmin){kmin=k2;jo=p.o}}      /* jammed between the panel and the frame */\n   if(Math.abs(s2-p.s)>1e-6)pushTo(p,g,s2-p.s,0)}\n  if(kmin===0&&st.ct&&still&&kk<=st.km+.12){kmin=st.km;jo=st.jo}        /* the rebound opened it a little : the object is still holding */\n  const hold=kmin>0&&kk<=kmin+(st.ct?.12:.02);\n  if(hold){\n   if(!st.ct){st.ct=now;\n    if(jo===GI){GI.st='wedge';GI.wD=D;GI.wob=1;GI.kb=kmin;\n     if(GI.rigid){try{const pt=g.floor.clone().addScaledVector(g.ax,-g.hw+2*(giLen()/2));pt.y+=GI.rad;if(window.HIT)HIT.sparks(pt,VT1.copy(g.ax),6);SND.clang(.8)}catch(e){}}\n     else SND.boing(.3)}}\n   st.km=kmin;st.jo=jo;\n   const t=now-st.ct;\n   out=(jo===GI&&!GI.rigid)?Math.min(1,kmin+.06*Math.exp(-t*4.5)*Math.abs(Math.sin(t*20))):kmin;     /* gode : elastic rebound, anything else : hard stop */\n   if(out<kk)out=kk;                                                     /* a stop only ever keeps a door from closing, it never closes it */\n   _held.add(D)}\n  else{st.ct=0;st.km=0;st.jo=null;_held.delete(D)}\n }catch(e){}\n st.pk=out;return out};\n"
+  },
+  {
+   "op": "replace",
+   "find": "if(ST.id==4&&!GI.on&&P.y>-9){ST.wdoor=null;",
+   "with": "if((ST.id==4||ST.id==5)&&!GI.on&&P.y>-9){ST.wdoor=null;ST.wlk=null;aimLocker();if(ST.wlk)return;aimDoor();if(ST.wdoor)return;"
+  },
+  {
+   "op": "replace",
+   "find": "h.distance<3.2&&D.k>.45){HK='wedge';ST.wdoor=D;return}",
+   "with": "h.distance<3.2&&D.k>=kbFor(D,ST.id==5?'cb':'gode')-.03){HK='wedge';ST.wdoor=D;return}"
+  },
+  {
+   "op": "replace",
+   "find": "if(HK=='gode'&&GI.on&&(GI.st=='rest'||GI.st=='float'||GI.st=='wedge')){giRemove();eqp(4);tip('OH MY GODE  -  TAP: SWING   HOLD+RELEASE: THROW   AIM VIEW: GUARD',3600);return true}",
+   "with": "if(HK=='gode'&&GI.on&&(GI.st=='rest'||GI.st=='float'||GI.st=='wedge')){const cbk=GI.kind=='cb';giRemove();eqp(cbk?5:4);tip(cbk?'CROWBAR  -  TAP: SWING   HOLD+RELEASE: THROW   AIM VIEW: GUARD':'OH MY GODE  -  TAP: SWING   HOLD+RELEASE: THROW   AIM VIEW: GUARD',3600);return true}"
+  },
+  {
+   "op": "replace",
+   "find": "if(HK=='wedge'&&ST.id==4&&ST.wdoor){placeWedge(ST.wdoor);return true}",
+   "with": "if(HK=='wedge'&&(ST.id==4||ST.id==5)){if(ST.wlk){depositLocker(ST.wlk);return true}if(ST.wdoor){depositDoor(ST.wdoor);return true}}"
+  },
+  {
+   "op": "replace",
+   "find": "X.PS=PS;X.GI=GI;",
+   "with": "X.PS=PS;X.GI=GI;X.GD=GD;X.giApply=giApply;X.heldApply=heldApply;X.depLabel=depLabel;X.CB5={doorGeom,kbFor,depositDoor,depositLocker,lkAt,growTick,cbMesh,giLen,giRad,giThrow,giSpawn,giRemove,doorsAll,groundAt,isHeld,gapPhys,aimDoor,isND,Cb:()=>Cb};"
+  },
+  {
+   "op": "replace",
+   "find": "casTick(dt);sparkTick(dt);giTick(dt);palmWatch();",
+   "with": "casTick(dt);sparkTick(dt);giTick(dt);growTick(dt);palmWatch();"
+  },
+  {
+   "op": "replace",
+   "find": "id=id|0;if(id<0||id>4)id=0;",
+   "with": "id=id|0;if(id<0||id>5)id=0;"
+  },
+  {
+   "op": "replace",
+   "find": "if(id==4&&GI.on)giRemove();",
+   "with": "if((id==4||id==5)&&GI.on)giRemove();"
+  },
+  {
+   "op": "replace",
+   "find": "const w=id==4?new Gd():new Wp(",
+   "with": "const w=id==5?new Cb():id==4?new Gd():new Wp("
+  },
+  {
+   "op": "replace",
+   "find": "ST.w[id]=w;rigGet().add(w.holder)",
+   "with": "ST.w[id]=w;rigGet().add(w.holder);heldApply()"
+  },
+  {
+   "op": "replace",
+   "find": "nm=['','weapon_gun','weapon_shotgun','weapon_xof','weapon_gode']",
+   "with": "nm=['','weapon_gun','weapon_shotgun','weapon_xof','weapon_gode','weapon_crowbar']"
+  },
+  {
+   "op": "replace",
+   "find": "for(let i=1;i<=4;i++)row(()=>nm[i]+",
+   "with": "for(let i=1;i<=5;i++)row(()=>nm[i]+"
+  },
+  {
+   "op": "insert_before",
+   "find": "row(()=>'weapon_reload',()=>{const w=W();if(w)w.reload()});",
+   "text": "row(()=>'gode_size : x'+(GD.k===1?'1':GROW_X),()=>{GD.k=GD.k===1?GROW_X:1});"
+  },
+  {
+   "op": "replace",
+   "find": "d.k+=clamp((n?1:0)-d.k,-dt/.8,dt/.8);d.dm.position.x=d.u+d.dr*d.k*d.k*(3-2*d.k)*1.5;",
+   "with": "d.k+=clamp((n?1:0)-d.k,-dt/.8,dt/.8);d.k=doorPl(d,d.k);d.dm.position.x=d.u+d.dr*d.k*d.k*(3-2*d.k)*1.5;"
+  },
+  {
+   "op": "replace",
+   "find": "d.k+=clamp((n?1:0)-d.k,-dt/.8,dt/.8);d.dm.position.z=-5.98+d.k*d.k*(3-2*d.k)*1.5;",
+   "with": "d.k+=clamp((n?1:0)-d.k,-dt/.8,dt/.8);d.k=doorPl(d,d.k);d.dm.position.z=-5.98+d.k*d.k*(3-2*d.k)*1.5;"
+  },
+  {
+   "op": "replace",
+   "find": "u>A-1&&u<=A+.9&&DRS[0].k>.5||u>=UE-.9&&u<UE+1&&DRS[1].k>.5",
+   "with": "u>A-1&&u<=A+.9&&dOpen(DRS[0])||u>=UE-.9&&u<UE+1&&dOpen(DRS[1])"
+  },
+  {
+   "op": "replace",
+   "find": "if(Math.abs(u-d.u)<.4&&d.k<.5){",
+   "with": "if(Math.abs(u-d.u)<.4&&!dOpen(d)){"
+  },
+  {
+   "op": "replace",
+   "find": "if(Math.abs(u-d.u)<.8&&d.k<.5){",
+   "with": "if(Math.abs(u-d.u)<.8&&!dOpen(d)){"
+  },
+  {
+   "op": "replace",
+   "find": "STD[k]&&STD[k].k>.5)return true",
+   "with": "STD[k]&&dOpen(STD[k]))return true"
+  },
+  {
+   "op": "replace",
+   "find": "RMD.some(d=>Math.abs(d.u-ue)<.12&&d.k>.5)",
+   "with": "RMD.some(d=>Math.abs(d.u-ue)<.12&&dOpen(d))"
+  },
+  {
+   "op": "append_head",
+   "text": "<script id=\"hx5h\">\nwindow.dOpen=window.dOpen||function(D){return D.k>.5};\n</script>\n"
+  },
+  {
+   "op": "replace",
+   "find": "'[E] WEDGE THE DOOR OPEN'",
+   "with": "(window.WPX&&WPX.depLabel?WPX.depLabel():'[E] WEDGE THE DOOR OPEN')"
+  },
+  {
+   "op": "replace",
+   "find": "HK=='wedge'?'WEDGE'",
+   "with": "HK=='wedge'?'DEPOSIT'"
+  },
+  {
+   "op": "append_body",
+   "text": "<script id=\"hx5\">\n/* hexagon_5 : the gode's size is part of the saved game (SV registry, picked up by hexagon_4's freeze as well) */\n(function(){'use strict';\nconst W=window.WPX,S=window.SV;\nif(!W||!W.GD||!S||typeof S.reg!=='function'){try{console.warn('[hexagon_5] WPX / SV missing : size not saved')}catch(e){}return}\nS.reg('gdgrow',{order:3,\n  get:()=>({k:W.GD.k,cur:W.GD.cur}),\n  set:d=>{if(!d)return;W.GD.k=d.k;W.GD.cur=d.cur;W.giApply();W.heldApply()}});\n/* a door held open by an object counts as open for the player when the real gap is wide enough (the game's own tests say \"k > .5\") */\nconst B=W.CB5;\nwindow.dOpen=function(D){return D.k>.5||!!(B.isHeld(D)&&B.gapPhys(D)>=.65)};\n/* airlock (LV.S security doors) : the second door refuses to open while an object holds the previous door open.  Previous door = for the LV.S doors of the start zone, the nearest keypad door (SAS.table can set the pairs by hand). */\nconst SAS=W.SAS={range:60,table:null,msg:'AIRLOCK  -  AN OBJECT STILL HOLDS THE PREVIOUS DOOR OPEN'},_prev=new WeakMap();\nfunction prevOf(nd){                                                  /* SAS.table = [[LV.S door index in ZN.doors, keypad door index in DRS], ...] overrides the automatic pairing */\n  if(_prev.has(nd))return _prev.get(nd);let best=null;\n  if(SAS.table){const e=SAS.table.find(q=>ZN.doors[q[0]]===nd);if(e)best=DRS[e[1]]||null}\n  else if(nd.zone===0){let bd=SAS.range;for(const D of DRS){const g=B.doorGeom(D),d=Math.hypot(nd.x-g.floor.x,nd.z-g.floor.z);if(d<bd){bd=d;best=D}}}   /* automatic : the LV.S doors of the start zone, behind the nearest keypad door */\n  _prev.set(nd,best);return best}\nconst sasBlock=nd=>{const p=prevOf(nd);return p&&B.isHeld(p)?p:null};\nW.sasBlock=sasBlock;W.sasPrev=prevOf;\nif(window.ZN){const oa=ZN.act,oh=ZN.hint;\n  ZN.act=function(){const D=ZN.aimD;if(D&&!D.open&&sasBlock(D)){try{sfx()}catch(e){}try{tipMsg(SAS.msg,2800)}catch(e){}return}return oa.apply(this,arguments)};\n  ZN.hint=function(){const D=ZN.aimD;if(D&&!D.open&&sasBlock(D))return SAS.msg;return oh.apply(this,arguments)}}\n/* the tool lying in the world : SV only restores the numbers of GI, not the meshes -> recreate it exactly (kind, position, pose, door it is wedging) */\nS.reg('gdworld',{order:4,\n  get:()=>{const G=W.GI,B=W.CB5;if(!G.on||!G.g)return null;\n    return{kind:G.kind,st:G.st,p:[G.pos.x,G.pos.y,G.pos.z],v:[G.vel.x,G.vel.y,G.vel.z],a:[G.ang.x,G.ang.y,G.ang.z],r:[G.g.rotation.x,G.g.rotation.y,G.g.rotation.z],\n      t:G.t,rt:G.rt,held:G.held,wb:G.wb,wob:G.wob,kb:G.kb,lk:G.lk,lean:G.lean,di:B.doorsAll().indexOf(G.wD)}},\n  set:d=>{const G=W.GI,B=W.CB5;\n    if(!d){if(G.on)B.giRemove();return}\n    const V=a=>new THREE.Vector3(a[0],a[1],a[2]);\n    B.giSpawn(V(d.p),V(d.v),V(d.a),d.kind);\n    G.st=d.st;G.t=d.t;G.rt=d.rt;G.held=d.held;G.wb=d.wb;G.wob=d.wob;G.kb=d.kb||0;G.lk=d.lk==null?-1:d.lk;G.lean=d.lean||0;G.wD=d.di>=0?B.doorsAll()[d.di]:null;\n    G.pos.set(d.p[0],d.p[1],d.p[2]);G.g.rotation.set(d.r[0],d.r[1],d.r[2]);G.g.position.copy(G.pos);G.px.position.copy(G.pos);W.giApply()}});\n})();\n</script>\n"
+  }
+ ]
+}
