@@ -1,0 +1,27 @@
+{
+  "format": "hexagon-patch/1",
+  "title": "Preload solid audio and stream liquid audio on demand",
+  "ops": [
+    {
+      "op": "regex",
+      "pattern": "<script id=\"bsnd\">[\\s\\S]*?</script>",
+      "flags": "g",
+      "with": "",
+      "count": "any"
+    },
+    {
+      "op": "regex",
+      "pattern": "}else\\{bb\\.style\\.width='100%';tb\\.textContent='CLICK TO ENTER';ready=1;loop\\(\\);probe\\(\\)\\}\\}\\)\\(\\);",
+      "with": "}else if(window.BSND&&BSND.busy()){tb.textContent='LOADING SOLID SOUNDS '+BSND.done+'/'+BSND.total;bb.style.width='100%';setTimeout(next,100)}else{bb.style.width='100%';tb.textContent='CLICK TO ENTER';ready=1;loop();probe()}})();",
+      "count": "any"
+    },
+    {
+      "op": "append_head",
+      "text": "<script id=audio20>(function(){'use strict';const SOL='audio/solid/',LIQ='audio/liquid/',API='https://api.github.com/repos/666F78646965/2077.cloud/contents/audio/solid?ref=main',FALLBACK=['alert.mp3','error.mp3','nani_mkANQUf.mp3','perdezh_YQ5l54B.mp3','save.mp3','zvuk-fotoapparata.mp3'];const B=window.BSND={solid:Object.create(null),files:[],total:0,done:0,fin:false,t0:0,loading:Object.create(null),solidNames:new Set(FALLBACK)};let resolveIndex;B.indexReady=new Promise(r=>resolveIndex=r);let started;async function get(url,opts){const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);try{return await fetch(url,Object.assign({},opts,{signal:c.signal}))}finally{clearTimeout(t)}}async function list(){try{const m=await get(SOL+'files.json',{cache:'no-cache'});if(m.ok){const d=await m.json(),a=Array.isArray(d)?d:d&&d.files;if(Array.isArray(a))return a.map(String).filter(n=>n.toLowerCase().endsWith('.mp3'))}}catch(e){}const r=await get(API,{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw new Error('GitHub audio listing returned '+r.status);const a=await r.json();if(!Array.isArray(a))throw new Error('GitHub audio listing is not an array');return a.filter(x=>x.type==='file'&&x.name.toLowerCase().endsWith('.mp3')).map(x=>x.name)}async function load(n){try{const r=await get(SOL+encodeURIComponent(n),{cache:'force-cache'});if(!r.ok)throw new Error('HTTP '+r.status);const b=await r.blob();if(!b.size)throw new Error('empty file');B.solid[n]=URL.createObjectURL(b);B.files.push(n)}catch(e){console.error('[AUDIO20] solid preload failed: '+n,e)}B.done++}B.start=function(){if(started)return started;B.t0=performance.now();started=(async()=>{let names;try{names=await list()}catch(e){console.error('[AUDIO20] could not list audio/solid; using fallback names',e);names=[]}B.solidNames=new Set([...FALLBACK,...names]);names=[...B.solidNames];B.total=names.length;names.forEach(n=>{B.loading[n]=load(n)});resolveIndex();await Promise.all(Object.values(B.loading));B.fin=true;console.info('[AUDIO20] preloaded '+B.files.length+'/'+B.total+' solid sounds')})();return started};B.busy=()=>!B.fin;B.play=function(raw){const v=String(raw||'');const explicit=v.startsWith(SOL)?'solid':v.startsWith(LIQ)?'liquid':null;let n=v.startsWith(SOL)?v.slice(SOL.length):v.startsWith(LIQ)?v.slice(LIQ.length):v;n=n.split('/').pop();return B.indexReady.then(()=>{const cat=explicit||(B.solidNames.has(n)?'solid':'liquid');const pending=cat==='solid'?B.loading[n]:null;return Promise.resolve(pending).then(()=>{const src=cat==='solid'?(B.solid[n]||SOL+encodeURIComponent(n)):LIQ+encodeURIComponent(n);const a=new Audio();a.preload=cat==='solid'?'auto':'none';a.src=src;const p=a.play();if(p&&p.catch)p.catch(e=>console.warn('[AUDIO20] playback failed: '+n,e));return a})}).catch(e=>console.error('[AUDIO20] could not play '+n,e))};B.start()})();</script>\n"
+    },
+    {
+      "op": "append_body",
+      "text": "<script id=audio20route>(function(){const B=window.BSND;window.sfxFile=function(n){B.play(n)};window.sfx=function(){B.play('error.mp3')};const init=window.initAudio;if(typeof init==='function')window.initAudio=function(){const r=init.apply(this,arguments);if(typeof MU!=='undefined'&&MU.el)MU.el.preload='none';return r};window.probeMusic=function(){const ps=[];for(let n=1;n<100;n++){const u='audio/liquid/vice_'+n+'.mp3';ps.push(fetch(u,{method:'HEAD',cache:'no-store'}).then(r=>r.ok&&!/html/i.test(r.headers.get('content-type')||'')?{name:'vice_'+n+'.mp3',url:u,n}:null).catch(()=>null))}Promise.all(ps).then(a=>{MU.repo=a.filter(Boolean).sort((p,q)=>p.n-q.n);if(INV.tape&&!MU.list.length&&MU.repo.length)setList(MU.repo,true)}).catch(e=>console.error('[AUDIO20] music scan failed',e))}})();</script>\n"
+    }
+  ]
+}
