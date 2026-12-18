@@ -1,0 +1,65 @@
+{
+  "format": "hexagon-patch/1",
+  "id": 22,
+  "title": "Metal doors: fix HUD action, prevent run tunneling, 1-kick break in extended HUD, add end doors",
+  "requires": [
+    15
+  ],
+  "ops": [
+    {
+      "op": "replace",
+      "find": "if(window.CLB)CLB.aim();if(window.WPX&&WPX.aim)WPX.aim();return}",
+      "with": "if(window.CLB)CLB.aim();if(window.WPX&&WPX.aim)WPX.aim();if(window.MD&&window.MD.aim&&!HK&&window.MD.aim())HK='mdoor';return}"
+    },
+    {
+      "op": "replace",
+      "find": "if(window.MD&&window.MD.aim&&P.y>-9&&!HK&&window.MD.aim())HK='mdoor'",
+      "with": "0"
+    },
+    {
+      "op": "replace",
+      "find": "MD.kw=()=>{if(KK.t<0)return 0;return(KK.rec?.012:.006)*Math.sin(Math.PI*Math.min(1,t/.46))};",
+      "with": "MD.kw=()=>{if(KK.t<0)return 0;return(KK.rec?.012:.006)*Math.sin(Math.PI*Math.min(1,KK.t/.46))};"
+    },
+    {
+      "op": "replace",
+      "find": "if(h&&h.distance<2.4&&lineOk(h)",
+      "with": "if(h&&h.distance<2.8&&lineOk(h)"
+    },
+    {
+      "op": "replace",
+      "find": "[36,54].forEach(x=>bx(.2,H,6.3,blk,x,H/2,5.64));",
+      "with": "[36,54].forEach(x=>{bx(.2,H,2.22,blk,x,H/2,3.59);bx(.2,H,2.5,blk,x,H/2,7.55);[4.7,6.3].forEach(z=>fbx(DG,.3,H,.12,x,H/2,z))});[33,57].forEach(x=>bx(.2,H,5.2,blk,x,H/2,4.7));"
+    },
+    {
+      "op": "replace",
+      "find": "w(46.6,48.7,4.95,6.05))return true;",
+      "with": "w(46.6,48.7,4.95,6.05)||w(33.7,36.8,4.95,6.05)||w(33.7,35.3,3.0,6.4)||w(53.3,56.3,4.95,6.05)||w(54.7,56.3,3.0,6.4))return true;"
+    },
+    {
+      "op": "replace",
+      "find": "const DEF=[{u0:42,hv:4.77,ls:1,os:1},{u0:48,hv:6.23,ls:-1,os:-1}];",
+      "with": "const DEF=[{u0:42,hv:4.77,ls:1,os:1},{u0:48,hv:6.23,ls:-1,os:-1},{u0:36,hv:4.77,ls:1,os:1},{u0:54,hv:6.23,ls:-1,os:-1}];"
+    },
+    {
+      "op": "replace",
+      "find": "RP=.30,",
+      "with": "RP=.36,"
+    },
+    {
+      "op": "replace",
+      "find": "const PL={u:NaN,v:NaN,vu:0,vv:0};\nfunction bodyPlayer(D,pu,pv,h){\n  const g=seg(D,pu,pv);if(g.d>=RP)return;\n  const sL=Math.max(.3,g.t),vpn=PL.vu*g.nu+PL.vv*g.nv;let blocked=false;\n  if(vpn-D.w*sL*g.sg<0){\n    if(g.sg<0){if(D.th<TM-1e-3){const need=Math.min(WMAX,-vpn/sL);if(D.w<need){D.w=need;D.srv=0}}else blocked=true}\n    else{if(D.th>1e-3){const need=Math.max(-WMAX,vpn/sL);if(D.w>need){D.w=need;D.srv=0}}else blocked=true}}\n  const pen=RP-g.d;\n  if(blocked||pen>.12){const k=blocked?pen:pen-.12;pu+=g.nu*k;pv+=g.nv*k;const w=toW(pu,pv);P.x=w[0];P.z=w[1];PL.u=pu;PL.v=pv}}\n",
+      "with": "const PL={u:NaN,v:NaN,vu:0,vv:0,prev:[]};\nfunction bodyPlayer(D,pu,pv,h,pr){\n  const c=Math.cos(D.th),s=Math.sin(D.th),lu=D.os*s,lv=D.ls*c,tu=D.os*c,tv=-D.ls*s;\n  const wu=pu-D.u0,wv=pv-D.hv,sdNow=wu*tu+wv*tv,tNow=wu*lu+wv*lv;\n  if(pr&&Math.abs(pr.sd)<1.2&&Math.abs(sdNow)<1.2&&pr.s*sdNow<0){\n    const a=Math.abs(pr.sd)/Math.max(1e-5,Math.abs(pr.sd)+Math.abs(sdNow));\n    const tc=pr.t+(tNow-pr.t)*a;\n    if(tc>=-.08&&tc<=L+.08){\n      const atStop=(pr.s>0&&D.th<=.05)||(pr.s<0&&D.th>=TM-.05);\n      const closing=(D.w*pr.s>.05)||(D.srv&&D.tgt===0&&pr.s>0);\n      const fast=Math.abs(sdNow-pr.sd)>.08;\n      if(atStop||closing||fast){\n        const push=(RP+.02)-sdNow*pr.s;\n        pu+=tu*pr.s*push;pv+=tv*pr.s*push;\n        const w=toW(pu,pv);P.x=w[0];P.z=w[1];PL.u=pu;PL.v=pv;\n        const sL=Math.max(.3,cl(tc,0,L));\n        if(!atStop){const vn=PL.vu*tu*pr.s+PL.vv*tv*pr.s;if(vn<0){if(pr.s<0){const need=Math.min(WMAX,-vn/sL);if(D.w<need){D.w=need;D.srv=0}}else{const need=Math.max(-WMAX,vn/sL);if(D.w>need){D.w=need;D.srv=0}}}}\n        else{const vn=PL.vu*tu*pr.s+PL.vv*tv*pr.s;if(vn<0){PL.vu-=tu*pr.s*vn;PL.vv-=tv*pr.s*vn}}\n        return}}}\n  const g=seg(D,pu,pv);if(g.d>=RP)return;\n  const sL=Math.max(.3,g.t),vpn=PL.vu*g.nu+PL.vv*g.nv;let blocked=false;\n  if(vpn-D.w*sL*g.sg<0){\n    if(g.sg<0){if(D.th<TM-.02){const need=Math.min(WMAX,-vpn/sL);if(D.w<need){D.w=need;D.srv=0}}else blocked=true}\n    else{if(D.th>.02){const need=Math.max(-WMAX,vpn/sL);if(D.w>need){D.w=need;D.srv=0}}else blocked=true}}\n  const pen=RP-g.d;const wrongSide=!!(pr&&g.sg!==pr.s&&Math.abs(pr.sd)<.8&&g.t>=-.05&&g.t<=L+.05);\n  if(blocked||wrongSide||pen>.04){const k=wrongSide?pen+RP*.5:(blocked?pen:pen-.04);const nu=wrongSide?tu*pr.s:g.nu,nv=wrongSide?tv*pr.s:g.nv;pu+=nu*k;pv+=nv*k;const w=toW(pu,pv);P.x=w[0];P.z=w[1];PL.u=pu;PL.v=pv;if(blocked){const vn=PL.vu*nu+PL.vv*nv;if(vn<0){PL.vu-=nu*vn;PL.vv-=nv*vn}}}}\n"
+    },
+    {
+      "op": "replace",
+      "find": "const n=Math.max(1,Math.ceil(dt/.012)),h=dt/n;let pOK=false;\n    if(typeof P!=='undefined'&&P.y>-9&&P.y-1.7<1.2){const q=toL(P.x,P.z);if(isFinite(PL.u)){PL.vu=cl((q[0]-PL.u)/dt,-12,12);PL.vv=cl((q[1]-PL.v)/dt,-12,12)}else{PL.vu=PL.vv=0}PL.u=q[0];PL.v=q[1];pOK=true}else PL.u=NaN;\n    for(let i=0;i<n;i++){\n      for(const D of MD.doors){step(D,h);if(D.fallen)continue;\n        if(pOK&&Math.abs(PL.u-D.u0)<2.2&&Math.abs(PL.v-D.hv)<2.2)bodyPlayer(D,PL.u,PL.v,h);\n        if(typeof BALLS!=='undefined')for(const b of BALLS){if(b&&!b.dead&&b.g&&b.st!=='held'&&b.st!=='water'&&Math.abs(b.x-DGg.position.x)<80)bodyBall(D,b)}}}\n",
+      "with": "const n=Math.max(1,Math.ceil(dt/.008)),h=dt/n;let pOK=false;\n    if(typeof P!=='undefined'&&P.y>-9&&P.y-1.7<1.2){const q=toL(P.x,P.z);if(isFinite(PL.u)){PL.vu=cl((q[0]-PL.u)/dt,-12,12);PL.vv=cl((q[1]-PL.v)/dt,-12,12)}else{PL.vu=PL.vv=0}PL.u=q[0];PL.v=q[1];pOK=true}else{PL.u=NaN;PL.prev=[]}\n    for(let i=0;i<n;i++){\n      for(const D of MD.doors){step(D,h);if(D.fallen)continue;\n        if(pOK&&Math.abs(PL.u-D.u0)<3.0&&Math.abs(PL.v-D.hv)<3.0)bodyPlayer(D,PL.u,PL.v,h,PL.prev[D.i]);\n        if(typeof BALLS!=='undefined')for(const b of BALLS){if(b&&!b.dead&&b.g&&b.st!=='held'&&b.st!=='water'&&Math.abs(b.x-DGg.position.x)<80)bodyBall(D,b)}}}\n    if(pOK){for(const D of MD.doors){if(D.fallen){PL.prev[D.i]=null;continue}const c=Math.cos(D.th),s=Math.sin(D.th),lu=D.os*s,lv=D.ls*c,tu=D.os*c,tv=-D.ls*s,wu=PL.u-D.u0,wv=PL.v-D.hv,sd=wu*tu+wv*tv;PL.prev[D.i]={sd:sd,t:wu*lu+wv*lv,s:sd>=0?1:-1}}}\n"
+    },
+    {
+      "op": "replace",
+      "find": "D.kicks++;if(!D.need)D.need=2+(Math.random()<.5?1:0);D.rt=.3;snd('kick',1,D);snd('stop',1,D);\n    if(D.kicks>=D.need){D.kicks=0;D.need=0;breakDoor(D,false);snd('bang',1,D)}",
+      "with": "const exH=document.body&&document.body.classList.contains('xhud');D.kicks++;if(!D.need)D.need=exH?1:2+(Math.random()<.5?1:0);else if(exH)D.need=1;D.rt=.3;snd('kick',1,D);snd('stop',1,D);\n    if(D.kicks>=D.need){D.kicks=0;D.need=0;breakDoor(D,false);snd('bang',1,D)}"
+    }
+  ]
+}
