@@ -10,17 +10,17 @@
   {
    "op": "replace",
    "find": "function sfx(){try{new Audio('error.mp3')",
-   "with": "function sfx(){try{new Audio('audio/solid/error.mp3')"
+   "with": "function sfx(){try{new Audio('audio/error.mp3')"
   },
   {
    "op": "replace",
    "find": "function sfxFile(n){try{new Audio(n).play()",
-   "with": "function sfxFile(n){try{new Audio((['cheat.mp3','dev.mp3','grow.mp3','parrot.mp3'].includes(n)?'audio/liquid/':'audio/solid/')+n).play()"
+   "with": "function sfxFile(n){try{new Audio('audio/'+n).play()"
   },
   {
    "op": "replace",
    "find": "const u='vice_'+n+'.mp3'",
-   "with": "const u='audio/liquid/vice_'+n+'.mp3'"
+   "with": "const u='audio/vice_'+n+'.mp3'"
   },
   {
    "op": "replace",

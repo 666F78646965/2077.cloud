@@ -317,7 +317,7 @@ inp.addEventListener('keydown',e=>{if(e.key=='Enter'){const c=inp.value.trim().t
  else if(c=='/vice'){const o=viceOn();term.msg=o?'VICE ON':'VICE ALREADY ON';if(o)sfxFile('cheat.mp3')}
  else term.msg=c?'UNKNOWN COMMAND':'';
  redraw();setTimeout(()=>{term.msg='';redraw()},1500)}else if(e.key=='Escape')inp.blur()});
-function sfx(){try{new Audio('audio/solid/error.mp3').play().catch(()=>{})}catch(e){}}
+function sfx(){try{new Audio('error.mp3').play().catch(()=>{})}catch(e){}}
 function inv(h){const a=h[0],b=h[1],c=h[2],d=h[3],e=h[4],f=h[5],g=h[6],k=h[7],det=a*(e-f*k)-b*(d-f*g)+c*(d*k-e*g);
  return[[e-f*k,c*k-b,b*f-c*e],[f*g-d,a-c*g,c*d-a*f],[d*k-e*g,b*g-a*k,a*e-b*d]].map(r=>r.map(x=>x/det))}
 function pgPt(){if(!PGI||!PGS)return null;const m=PGI,X=innerWidth/2,Y=innerHeight/2,w=m[2][0]*X+m[2][1]*Y+m[2][2],u=(m[0][0]*X+m[0][1]*Y+m[0][2])/w,v=(m[1][0]*X+m[1][1]*Y+m[1][2])/w;return u>=0&&u<=1024&&v>=0&&v<=640?[u,v]:null}
@@ -561,7 +561,7 @@ function invDraw(){invEl.textContent='';LPspan=null;PTb[0]=PTb[1]=null;[[INV.dis
  if(i==3||i==5){e.style.pointerEvents='auto';e.style.cursor='pointer';e.onmousedown=ev=>ev.stopPropagation();
   if(i==3){LPspan=e;let tm=0;const dn=()=>{tm=setTimeout(()=>{tm=0;lampMenu(1)},1000)},up=()=>{if(tm){clearTimeout(tm);tm=0;lampClick()}};e.onmousedown=ev=>{ev.stopPropagation();dn()};e.onmouseup=up;e.onmouseleave=()=>{if(tm){clearTimeout(tm);tm=0}};e.ontouchstart=ev=>{ev.preventDefault();dn()};e.ontouchend=ev=>{ev.preventDefault();up()}}
   else e.onclick=mp3Menu}if(i>=6){e.style.pointerEvents='auto';e.style.cursor='pointer';e.onmousedown=ev=>ev.stopPropagation();e.onclick=()=>uvTool(i);if(i==6||i==7){const bar=document.createElement('i');bar.style.cssText='position:absolute;left:0;bottom:-5px;height:2px;background:#8ff;box-shadow:0 0 4px #0ff';e.style.position='relative';e.style.display='inline-block';e.appendChild(bar);PTb[i-6]=bar;updBars()}}invEl.appendChild(e)})}
-function sfxFile(n){try{const d=['cheat.mp3','dev.mp3','grow.mp3','parrot.mp3'].includes(n)?'audio/liquid/':'audio/solid/';new Audio(d+n).play().catch(()=>{})}catch(e){}}
+function sfxFile(n){try{new Audio(n).play().catch(()=>{})}catch(e){}}
 function pick(k){if(k=='lamp'){scene.remove(LD);LD=null;INV.lamp=true;sfxFile('save.mp3')}else if(k=='card'){scene.remove(CD);CD=null;INV.card=true;sfxFile('save.mp3')}else if(k=='disk'){scene.remove(DK);DK=null;INV.disk=true;sfxFile('save.mp3')}else{scene.remove(TP);TP=null;INV.tape=true;UI.pl=1;initAudio();if(MU.repo.length)setList(MU.repo,true)}invDraw();redraw()}
 function initAudio(){if(MU.ac)return;const AC=window.AudioContext||window.webkitAudioContext;MU.ac=new AC();MU.el=new Audio();MU.el.crossOrigin='anonymous';
  MU.el.addEventListener('ended',()=>{if(MU.rep)loadTrack(MU.i,true);else if(MU.rnd&&MU.list.length>1){let n;do n=Math.floor(rnd()*MU.list.length);while(n==MU.i);loadTrack(n,true)}else trk(1)});MU.el.addEventListener('play',()=>{MU.playing=true;redraw()});MU.el.addEventListener('pause',()=>{MU.playing=false;redraw()});
@@ -569,7 +569,7 @@ function initAudio(){if(MU.ac)return;const AC=window.AudioContext||window.webkit
 function loadTrack(i,play){if(!MU.list.length)return;MU.i=(i+MU.list.length)%MU.list.length;MU.el.src=MU.list[MU.i].url;if(MU.ac.state=='suspended')MU.ac.resume();if(play)MU.el.play().catch(()=>{});redraw()}
 function setList(l,play){MU.list=l;loadTrack(0,play)}
 function trk(d){loadTrack(MU.i+d,true)}
-function probeMusic(){const ps=[];for(let n=1;n<100;n++){const u='audio/liquid/vice_'+n+'.mp3';ps.push(fetch(u,{method:'HEAD',cache:'no-store'}).then(r=>r.ok&&!/html/i.test(r.headers.get('content-type')||'')?{name:'vice_'+n+'.mp3',url:u,n}:null).catch(()=>null))}
+function probeMusic(){const ps=[];for(let n=1;n<100;n++){const u='vice_'+n+'.mp3';ps.push(fetch(u,{method:'HEAD',cache:'no-store'}).then(r=>r.ok&&!/html/i.test(r.headers.get('content-type')||'')?{name:u,url:u,n}:null).catch(()=>null))}
  Promise.all(ps).then(a=>{MU.repo=a.filter(Boolean).sort((p,q)=>p.n-q.n);if(INV.tape&&!MU.list.length&&MU.repo.length)setList(MU.repo,true)})}
 const fin=document.createElement('input');fin.type='file';fin.accept='audio/*';fin.multiple=true;fin.style.display='none';document.body.appendChild(fin);
 fin.onchange=()=>{const a=[...fin.files].sort((p,q)=>p.name.localeCompare(q.name,undefined,{numeric:true})).map(f=>({name:f.name,url:URL.createObjectURL(f)}));if(a.length){initAudio();setList(a,true)}fin.value=''};
