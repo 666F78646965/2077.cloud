@@ -1,0 +1,19 @@
+{
+ "format": "hexagon-patch/1",
+ "title": "Add 3 giant 2-story hexagons (3.5x diameter, 2x server-room height) straddling the 4 hexagons at each triangle tip",
+ "requires": [
+  2,
+  16
+ ],
+ "ops": [
+  {
+   "op": "append_head",
+   "text": "<script id=\"bsbighex\">\n/* BSBIGHEX : 3 giant 2-story hexagonal structures at the 3 triangle tips, straddling the 4 tip hexagons (2 towers + outer/inner basins) */\n(function(){\n'use strict';\nwindow.bsBigHex=function(){\n  try{\n    const RB=3.5*R,AB=RB*Math.cos(Math.PI/6),Y0=H+.34,wt=.5,len=RB+wt,st=.24;\n    const tips=bsTips(),tcols=[0x00e0ff,0xff8a20,0x38ff7a];\n    const capGeo=(rad,thick)=>{const g=new T.ExtrudeGeometry(hexS(rad),{depth:thick,bevelEnabled:false});g.rotateX(-Math.PI/2);return g};\n    const slabG=capGeo(RB+wt+.32,st);\n    const G=window.BIG_HEX=new T.Group();scene.add(G);\n    tips.forEach((k,ti)=>{\n      const mx=(k.a[0]+k.b[0])/2,mz=(k.a[1]+k.b[1])/2;\n      const g=new T.Group();g.position.set(mx,0,mz);G.add(g);\n      [0,1].forEach(fl=>{\n        const yc=Y0+fl*H+H/2;\n        for(let s=0;s<6;s++){\n          const a=s*Math.PI/3,w=new T.Mesh(new T.BoxGeometry(len,H,wt),blk);\n          w.position.set(Math.cos(a)*(AB+wt/2),yc,Math.sin(a)*(AB+wt/2));\n          w.rotation.y=-(a+Math.PI/2);g.add(w);\n        }\n      });\n      [0,1,2].forEach(lv=>{\n        const sl=new T.Mesh(slabG,blk);\n        sl.position.y=Y0+lv*H-st/2;g.add(sl);\n      });\n      const colMain=nm(0x38d0ff,1.15),colMid=nm(tcols[ti],1.15);\n      neon(g,AB+wt+.34,Y0,colMain,.08);\n      neon(g,AB+wt+.34,Y0+H,colMid,.09);\n      neon(g,AB+wt+.34,Y0+2*H,colMain,.08);\n      neon(g,AB-.08,Y0+.3,colMain,.06);\n      neon(g,AB-.08,Y0+H-.3,colMain,.06);\n      neon(g,AB-.08,Y0+H+.3,colMid,.06);\n      neon(g,AB-.08,Y0+2*H-.3,colMid,.06);\n      for(let s=0;s<6;s++){\n        const a=Math.PI/6+s*Math.PI/3,rb=new T.Mesh(new T.BoxGeometry(.18,2*H+st,.18),nm(0x38d0ff,.9));\n        rb.position.set(Math.cos(a)*(RB+wt+.22),Y0+H,Math.sin(a)*(RB+wt+.22));g.add(rb);\n      }\n    });\n  }catch(e){try{console.error('[BIGHEX]',e)}catch(x){}}\n};\n})();\n</script>\n"
+  },
+  {
+   "op": "replace",
+   "find": "['PILLARS',()=>bsPillars()],",
+   "with": "['PILLARS',()=>bsPillars()],['BIGH',()=>bsBigHex()],"
+  }
+ ]
+}
