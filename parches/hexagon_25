@@ -1,0 +1,20 @@
+{
+  "format": "hexagon-patch/1",
+  "id": 25,
+  "title": "Prevent ball tunneling through ventilation duct walls while preserving openings",
+  "requires": [
+    24
+  ],
+  "ops": [
+    {
+      "op": "insert_before",
+      "find": "function ballTick(dt){",
+      "text": "const ductWallRay=new T.Raycaster(),ductWallOrigin=new T.Vector3(),ductWallDir=new T.Vector3();\nfunction ductWallHit(b,x,z){const dx=x-b.x,dz=z-b.z,dist=Math.hypot(dx,dz);if(dist<1e-5)return false;const nx=dx/dist,nz=dz/dist,sx=-nz,sz=nx,walls=DUCTM.filter(m=>Math.abs(m.rotation.x)<1e-4);for(const q of [-.7,0,.7])for(const h of [-.7,0,.7]){ductWallOrigin.set(b.x+sx*b.r*q,b.y+b.r*h,b.z+sz*b.r*q);ductWallDir.set(nx,0,nz);ductWallRay.set(ductWallOrigin,ductWallDir);ductWallRay.far=dist;if(ductWallRay.intersectObjects(walls,false).length)return true}return false}\n"
+    },
+    {
+      "op": "replace",
+      "find": "const nx=b.x+b.vx*dt,nz=b.z+b.vz*dt;\n if(!fr(nx,nz))grilleBall(b);\n if(fr(nx,nz)){b.x=nx;b.z=nz}else{const wn=wallN(fr,nx,nz,b.vx,b.vz),vn=b.vx*wn.x+b.vz*wn.z;if(vn<0){b.vx=(b.vx-1.6*vn*wn.x)*.92;b.vz=(b.vz-1.6*vn*wn.z)*.92}const sx=b.x+b.vx*dt,sz=b.z+b.vz*dt;if(fr(sx,sz)){b.x=sx;b.z=sz}}",
+      "with": "const nx=b.x+b.vx*dt,nz=b.z+b.vz*dt,dw=ductWallHit(b,nx,nz);\n if(!fr(nx,nz))grilleBall(b);\n if(fr(nx,nz)&&!dw){b.x=nx;b.z=nz}else{const wn=wallN(fr,nx,nz,b.vx,b.vz),vn=b.vx*wn.x+b.vz*wn.z;if(vn<0){b.vx=(b.vx-1.6*vn*wn.x)*.92;b.vz=(b.vz-1.6*vn*wn.z)*.92}const sx=b.x+b.vx*dt,sz=b.z+b.vz*dt;if(fr(sx,sz)&&!ductWallHit(b,sx,sz)){b.x=sx;b.z=sz}}"
+    }
+  ]
+}
