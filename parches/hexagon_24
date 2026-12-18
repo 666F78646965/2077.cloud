@@ -1,0 +1,51 @@
+{
+  "format": "hexagon-patch/1",
+  "id": 24,
+  "title": "Fix wall/door see-through clipping (lower cam.near, sync camera after MD.tick, stair & duct clearance)",
+  "requires": [
+    15,
+    22
+  ],
+  "ops": [
+    {
+      "op": "replace",
+      "find": "const cam=new T.PerspectiveCamera(75,innerWidth/innerHeight,.12,150);",
+      "with": "const cam=new T.PerspectiveCamera(75,innerWidth/innerHeight,.025,150);"
+    },
+    {
+      "op": "replace",
+      "find": "GM.fcam=new T.PerspectiveCamera(75,innerWidth/innerHeight,.12,150);",
+      "with": "GM.fcam=new T.PerspectiveCamera(75,innerWidth/innerHeight,.025,150);"
+    },
+    {
+      "op": "replace",
+      "find": "pipCam=new T.PerspectiveCamera(58,1,.1,150)",
+      "with": "pipCam=new T.PerspectiveCamera(58,1,.025,150)"
+    },
+    {
+      "op": "replace",
+      "find": "if(window.MD&&window.MD.tick)window.MD.tick(dt);",
+      "with": "if(window.MD&&window.MD.tick){const _mx=P.x,_mz=P.z;window.MD.tick(dt);if(P.x!==_mx||P.z!==_mz){cam.position.x+=P.x-_mx;cam.position.z+=P.z-_mz}}"
+    },
+    {
+      "op": "replace",
+      "find": "RP=.36,",
+      "with": "RP=.44,"
+    },
+    {
+      "op": "replace",
+      "find": "const pen=RP-g.d;const wrongSide=!!(pr&&g.sg!==pr.s&&Math.abs(pr.sd)<.8&&g.t>=-.05&&g.t<=L+.05);\n  if(blocked||wrongSide||pen>.04){const k=wrongSide?pen+RP*.5:(blocked?pen:pen-.04);",
+      "with": "const pen=RP-g.d;const wrongSide=!!(pr&&g.sg!==pr.s&&Math.abs(pr.sd)<.8&&g.t>=-.05&&g.t<=L+.05);\n  if(blocked||wrongSide||pen>.01){const k=wrongSide?pen+RP*.5:(blocked?pen:pen-.01);"
+    },
+    {
+      "op": "replace",
+      "find": "if(CR.on&&Math.abs(v+VZ)<.5&&u>A-1.2&&u<UE+1.2)return true;if(CR.on&&VG.st!='wall'&&Math.abs(u-UB)<.4&&v>-2.9&&v<-1.2)return true;",
+      "with": "if(CR.on&&Math.abs(v+VZ)<.30&&u>A-.9&&u<UE+.9)return true;if(CR.on&&VG.st!='wall'&&Math.abs(u-UB)<.22&&v>-2.95&&v<-1.2)return true;"
+    },
+    {
+      "op": "replace",
+      "find": "function stairSolid(x,z){const q=corrUV(x,z);return q[1]>-2.2&&q[1]<CWK.vf&&surfH(x,z)>SUP+.5}",
+      "with": "function stairSolid(x,z){const q=corrUV(x,z),u=q[0],v=q[1];if(v>-2.54&&v<CWK.vf+.36){for(let k=0;k<SU.length;k++){const c=SU[k],t0=stairT(k,u);if(Math.abs(u-c)<.97&&v>CWK.vw-.36&&v<CWK.vf+.36)return true;if(t0>=-.22&&t0<CWK.n*CWK.tr&&v>CWK.vw-.36&&v<CWK.vf+.36){const tC=Math.min(CWK.n*CWK.tr-.01,Math.max(0,t0+.18));if((Math.floor(tC/CWK.tr)+1)*CWK.rs>SUP+.5)return true}}}return false}"
+    }
+  ]
+}
