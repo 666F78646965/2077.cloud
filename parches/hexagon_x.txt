@@ -1,0 +1,105 @@
+{
+ "format": "hexagon-patch/1",
+ "title": "Add dev-only throwable hot_coffee cup, transparent green HANG hands, bucket stair clearance, and ball duct ceiling clamp",
+ "requires": [
+  3,
+  5
+ ],
+ "ops": [
+  {
+   "op": "replace",
+   "find": "VTINT=C(0xc9d94a),WTINT=C(0x86c8ff),FXG=new T.PlaneGeometry(1,1);",
+   "with": "VTINT=C(0xc9d94a),WTINT=C(0x86c8ff),CTINT=C(0x4a2410),FXG=new T.PlaneGeometry(1,1);"
+  },
+  {
+   "op": "replace",
+   "find": "const tint=k=='w'?WTINT:VTINT,m=new T.Mesh(FXG,wetMat({color:tint.clone(),alphaMap:BT[PUDS.length%3]}));",
+   "with": "const tint=k=='w'?WTINT:k=='c'?CTINT:VTINT,m=new T.Mesh(FXG,wetMat({color:tint.clone(),alphaMap:BT[PUDS.length%3]}));"
+  },
+  {
+   "op": "replace",
+   "find": "m.setColorAt(n,p.k=='w'?WTINT:VTINT);",
+   "with": "m.setColorAt(n,p.k=='w'?WTINT:p.k=='c'?CTINT:VTINT);"
+  },
+  {
+   "op": "replace",
+   "find": "#fb.gd::before{content:\"\\\\1F346\";width:auto;height:auto;border:0;box-shadow:none;border-radius:0;background:none;font-size:30px;line-height:1;color:#fff}\n#fb.gd::after{display:none}",
+   "with": "#fb.gd::before{content:\"\\\\1F346\";width:auto;height:auto;border:0;box-shadow:none;border-radius:0;background:none;font-size:30px;line-height:1;color:#fff}\n#fb.gd::after{display:none}\n#fb.hc::before{content:\"\\\\2615\";width:auto;height:auto;border:0;box-shadow:none;border-radius:0;background:none;font-size:30px;line-height:1;color:#fff}\n#fb.hc::after{display:none}"
+  },
+  {
+   "op": "replace",
+   "find": "fbB.classList.toggle('gd',!!(on&&window.WPX&&WPX.id()==4));",
+   "with": "fbB.classList.toggle('gd',!!(on&&window.WPX&&WPX.id()==4));fbB.classList.toggle('hc',!!(window.WPX&&WPX.id()==6));"
+  },
+  {
+   "op": "replace",
+   "find": "if(HK=='gode')return '[E] PICK UP';",
+   "with": "if(HK=='coffee')return '[E] PICK UP hot_coffee';if(HK=='gode')return '[E] PICK UP';"
+  },
+  {
+   "op": "replace",
+   "find": "WDEF[5]=Object.assign({},WDEF[4],{n:'CROWBAR',s:.3});",
+   "with": "WDEF[5]=Object.assign({},WDEF[4],{n:'CROWBAR',s:.3});\nWDEF[6]={n:'hot_coffee',s:.11,b:-.6,f:.7,fs:.7,sy:0,sz:0,dist:.38,zoom:0,aim:[.09,-.16,-.37,.04,0,.02],sh:[.24,-.20,-.46,.05,.08,.04],tp:[-.24,-.50,.08]};\nconst HC={given:0,spilled:0,spPend:0,inWorld:0,charging:0,chg:0,bt:0,g:null,px:null,wat:null,stms:[],x:0,y:0,z:0,vx:0,vy:0,vz:0,r:.085,bn:.3,fr:3.2,rest:1,mode:'up',psi:0,phi:0,rho:0,s:1,pvy:0,svOk:0};\nconst hcIsDevProf=()=>!!(window.SPRITE&&SPRITE.profile&&+SPRITE.profile.mode===1);\nconst hcIsDevOk=()=>hcIsDevProf()||(typeof DEV!=='undefined'&&DEV.on&&!(window.SPRITE&&SPRITE.profile));\nlet hcCupM=null,hcInM=null,hcBdM=null,hcCofM=null,hcStmM=null;\nfunction hcMats(){\n if(hcCupM)return;\n hcCupM=new T.MeshStandardMaterial({color:0xebe5d8,roughness:.22,metalness:.06,envMapIntensity:1.1});\n hcInM=new T.MeshStandardMaterial({color:0x2b1910,roughness:.36,metalness:.04,side:T.BackSide});\n hcBdM=new T.MeshStandardMaterial({color:0x1b222c,roughness:.35,metalness:.45});\n hcCofM=new T.MeshStandardMaterial({color:0x3b1c0a,emissive:0x180902,roughness:.05,metalness:.08,envMapIntensity:2.0});\n hcStmM=new T.MeshBasicMaterial({color:0xf2eee6,transparent:true,opacity:.24,depthWrite:false,side:T.DoubleSide});\n}\nfunction hcMesh(scale){\n hcMats();\n const g=new T.Group(),add=(geo,mat,fn)=>{const m=new T.Mesh(geo,mat);m.userData.nc=1;if(fn)fn(m);g.add(m);return m};\n add(new T.CylinderGeometry(.56,.46,1.18,24,1,true),hcCupM);\n add(new T.CylinderGeometry(.52,.42,1.14,24,1,true),hcInM);\n add(new T.CircleGeometry(.46,24),hcCupM,m=>{m.rotation.x=Math.PI/2;m.position.y=-.59});\n add(new T.TorusGeometry(.54,.035,10,28),hcCupM,m=>{m.rotation.x=Math.PI/2;m.position.y=.59});\n add(new T.CylinderGeometry(.53,.50,.22,24,1,true),hcBdM,m=>{m.position.y=.02});\n add(new T.TorusGeometry(.30,.065,10,20,Math.PI*1.15),hcCupM,m=>{m.position.set(.51,.02,0);m.rotation.z=-Math.PI*.57});\n const wat=add(new T.CircleGeometry(.50,24),hcCofM,m=>{m.rotation.x=-Math.PI/2;m.position.y=.42});\n const stms=[];\n for(let i=0;i<3;i++){const sm=add(new T.PlaneGeometry(.34,.34),hcStmM.clone(),m=>{m.position.set((i-1)*.18,.75+i*.22,0)});stms.push(sm)}\n if(scale)g.scale.setScalar(scale);\n return{g,wat,stms};\n}\nfunction hcSteamTick(stms,visible,t,baseY){\n for(let i=0;i<stms.length;i++){\n  const sm=stms[i];sm.visible=visible;if(!visible)continue;\n  const ph=(t*.55+i*.333)%1;\n  sm.position.set(Math.sin(t*1.6+i*2.1)*.14,baseY+ph*.85,Math.cos(t*1.3+i*1.7)*.1);\n  sm.scale.setScalar(.55+ph*1.15);\n  sm.material.opacity=(1-ph)*Math.sin(ph*Math.PI)*.28;\n  sm.rotation.z=ph*1.2+i;\n }\n}\nclass HcCup{\n constructor(){\n  this.kind='coffee';this.d=WDEF[6];this.hasSuppressor=false;this.hasLaser=false;this.laserColor='green';\n  this.magCapacity=1;this.currentAmmo=1;this.rl=0;\n  const o=hcMesh(1);this.mesh=o.g;this.wat=o.wat;this.stms=o.stms;\n  this.holder=new T.Group();this.holder.scale.set(this.d.s,this.d.s,-this.d.s);this.holder.add(this.mesh);\n }\n show(v){this.holder.visible=v}\n setSuppressor(){}setLaser(){}setLaserColor(){}setMag(){}reload(){}\n dip(){return HC.charging?Math.min(1,HC.chg/1.1)*.45:0}\n shoot(){return false}\n update(dt){\n  this.wat.visible=!HC.spilled;\n  this.currentAmmo=HC.spilled?0:1;\n  hcSteamTick(this.stms,!HC.spilled&&this.holder.visible,now,.58);\n }\n}\nfunction hcRemove(){\n if(HC.g){scene.remove(HC.g);HC.g=null}\n if(HC.px){scene.remove(HC.px);HC.px=null}\n HC.wat=null;HC.stms=[];HC.inWorld=0;\n}\nfunction hcSpill(){\n if(HC.spilled)return;\n HC.spilled=1;HC.spPend=0;if(HC.wat)HC.wat.visible=false;\n try{SND.nz(.22,.04,'lowpass',1800,320,0,.55);SND.tone('triangle',420,160,0,.09,.18,.12,.14)}catch(e){}\n if(HC.y<-9)return;\n try{puddleAdd(HC.x,HC.z,.16,.55,'c');for(let i=0;i<3;i++){const a=rnd()*6.28,d=.18+rnd()*.28;puddleAdd(HC.x+Math.cos(a)*d,HC.z+Math.sin(a)*d,.08,.22+rnd()*.18,'c')}}catch(e){}\n try{for(let i=0;i<28;i++){const a=rnd()*6.28,sp=.6+rnd()*1.5;vpSpawn(HC.x,HC.y+.06,HC.z,Math.cos(a)*sp+HC.vx*.4,.9+rnd()*1.5,Math.sin(a)*sp+HC.vz*.4,'c',.42+rnd()*.45)}}catch(e){}\n}\nfunction hcSpawn(pos,vel,spilled){\n hcRemove();\n const o=hcMesh(WDEF[6].s);o.g.position.copy(pos);scene.add(o.g);\n const px=new T.Mesh(new T.SphereGeometry(.38,8,6),PXM);px.position.copy(pos);px.userData.kind='coffee';px.userData.nc=1;scene.add(px);\n HC.g=o.g;HC.px=px;HC.wat=o.wat;HC.stms=o.stms;\n HC.x=pos.x;HC.y=pos.y;HC.z=pos.z;HC.vx=vel.x;HC.vy=vel.y;HC.vz=vel.z;\n HC.spilled=spilled?1:0;HC.spPend=0;HC.wat.visible=!HC.spilled;\n HC.inWorld=1;HC.rest=0;HC.mode='air';HC.fr=1.4;HC.pvy=0;HC.psi=yaw;HC.phi=yaw;HC.rho=0;HC.s=1;\n}\nfunction hcThrow(W,chg){\n const p=new T.Vector3();\n try{W.mesh.updateWorldMatrix(true,true);W.mesh.getWorldPosition(p)}catch(e){p.set(P.x,P.y-.3,P.z)}\n cam.getWorldDirection(fw);\n const pr=Math.min(1,chg/1.1),v=new T.Vector3();\n if(chg<.25){v.set(fw.x*1.2,0,fw.z*1.2)}\n else{const sp=3+14*pr;v.set(fw.x*sp,fw.y*sp+2+3*pr,fw.z*sp)}\n try{SND.nz(.09,.02,'bandpass',1400,600,1,.18)}catch(e){}\n eqp(0);hcSpawn(p,v,HC.spilled);\n}\nfunction hcTrig(W,v){\n if(v){if(!go||ST.hide>.5)return;HC.charging=1;HC.chg=0;HC.bt=0;ST.hold=1;return}\n ST.hold=0;if(!HC.charging)return;\n const chg=HC.chg;HC.charging=0;HC.chg=0;\n try{tipEl.style.opacity=0}catch(e){}\n if(!go)return;\n hcThrow(W,chg);\n}\nfunction hcOri(dt){\n const q=HC.g.quaternion;BA.set(0,1,0).applyQuaternion(q);\n const bounced=HC.vy>0&&HC.pvy<0;HC.pvy=HC.vy;\n if(!HC.spilled&&BA.y<.5){HC.spPend=1;if(HC.wat)HC.wat.visible=false}\n if(!HC.rest){\n  HC.mode='air';HC.fr=1.4;const s2=Math.hypot(HC.vx,HC.vz);BA2.set(HC.vz,0,-HC.vx);\n  if(BA2.lengthSq()<1e-6)BA2.set(1,0,0);BA2.normalize();\n  HC.g.rotateOnWorldAxis(BA2,(s2*.9+Math.abs(HC.vy)*.3+1.2)*dt*1.3);\n  if(HC.spPend&&!HC.spilled&&bounced)hcSpill();return;\n }\n if(HC.mode=='air'){\n  if(BA.y>.72){HC.mode='up';HC.psi=Math.atan2(-BA2.set(1,0,0).applyQuaternion(q).z,BA2.x)}\n  else{HC.mode='side';let hx=BA.x,hz=BA.z;const hl=Math.hypot(hx,hz);if(hl<.2){hx=Math.cos(HC.phi);hz=-Math.sin(HC.phi)}else{hx/=hl;hz/=hl}HC.phi=Math.atan2(-hz,hx);HC.rho=0;\n   const s2=Math.hypot(HC.vx,HC.vz);if(s2>.1)HC.s=(HC.vx*Math.sin(HC.phi)+HC.vz*Math.cos(HC.phi))>=0?1:-1}\n  if(HC.spPend&&!HC.spilled)hcSpill();\n }\n if(HC.mode=='up'){HC.fr=3.2;BQ.setFromAxisAngle(UPV,HC.psi);q.slerp(BQ,Math.min(1,dt*12));return}\n HC.fr=.65;const s2=Math.hypot(HC.vx,HC.vz);\n if(s2>.12){\n  const vdx=HC.vx/s2,vdz=HC.vz/s2;\n  if(vdx*HC.s*Math.sin(HC.phi)+vdz*HC.s*Math.cos(HC.phi)<.97){let pn=Math.atan2(vdx,vdz),sn=1;if(Math.cos(pn-HC.phi)<0){pn+=Math.PI;sn=-1}HC.phi=pn;HC.s=sn}\n  HC.phi-=HC.s*s2/1.6*dt;HC.vx=s2*HC.s*Math.sin(HC.phi);HC.vz=s2*HC.s*Math.cos(HC.phi);HC.rho+=HC.s*s2*dt/.085;\n }\n BQ.setFromAxisAngle(UPV,HC.phi);BQ2.setFromAxisAngle(Z,-Math.PI/2);BQ.multiply(BQ2);BQ3.setFromAxisAngle(UPV,HC.rho);BQ.multiply(BQ3);q.slerp(BQ,Math.min(1,dt*14));\n}\nfunction hcTick(dt){\n if(!HC.svOk&&window.SV&&typeof SV.reg==='function'){\n  HC.svOk=1;\n  SV.reg('hc19',{order:9,\n   get:()=>({given:HC.given?1:0,spilled:HC.spilled?1:0,inWorld:HC.inWorld?1:0,x:HC.x,y:HC.y,z:HC.z,vx:HC.vx,vy:HC.vy,vz:HC.vz,mode:HC.mode,psi:HC.psi,phi:HC.phi,rho:HC.rho,s:HC.s,rest:HC.rest?1:0,q:HC.g?HC.g.quaternion.toArray():[0,0,0,1]}),\n   set:d=>{\n    if(!d)return;HC.given=d.given?1:0;HC.spilled=d.spilled?1:0;\n    if(d.inWorld){const pos=new T.Vector3(+d.x||0,+d.y||0,+d.z||0),vel=new T.Vector3(+d.vx||0,+d.vy||0,+d.vz||0);hcSpawn(pos,vel,HC.spilled);HC.mode=d.mode||'up';HC.psi=+d.psi||0;HC.phi=+d.phi||0;HC.rho=+d.rho||0;HC.s=d.s||1;HC.rest=d.rest?1:0;if(d.q&&HC.g)HC.g.quaternion.fromArray(d.q)}\n    else hcRemove();\n   }});\n }\n if(go&&!HC.given&&!HC.inWorld){\n  if(hcIsDevProf()){HC.given=1;eqp(6)}\n  else if(hcIsDevOk()&&!ST.id){HC.given=1;eqp(6)}\n }\n if(HC.charging){\n  if(ST.id!=6||!go||ST.hide>.5){HC.charging=0;HC.chg=0}\n  else{HC.chg+=dt;if(now-HC.bt>.08){HC.bt=now;try{tipMsg('POWER '+'|'.repeat(Math.round(Math.min(1,HC.chg/1.1)*10)),400)}catch(e){}}}\n }\n if(!HC.inWorld||!HC.g)return;\n const ri=nearRoom(HC.x,HC.z),sR=S[ri],rd=Math.hypot(HC.x-CX[ri],HC.z-CZ[ri]),low=HC.y<-9;\n const dctU=(x,z)=>{const rx=x-CX[0],rz=z-CZ[0],u=-.5*rx-.8660254*rz,v=.8660254*rx-.5*rz;return Math.abs(v+VZ)<.38&&u>A-.9&&u<UE+.9||VG.st!='wall'&&Math.abs(u-UB)<.38&&v>-2.8&&v<-1.3};\n const fr=(x,z)=>low?hexIn(x-CX[ri],z-CZ[ri],.2):inRear(x,z)?rearFree(x,z,HC.y,HC.r):(okU(x,z)&&!stBall(x,z,HC.y,HC.r))||dctU(x,z)||cwBall(x,z,HC.y,HC.r);\n HC.vy-=14*dt;\n const nx=HC.x+HC.vx*dt,nz=HC.z+HC.vz*dt;\n if(fr(nx,nz)){HC.x=nx;HC.z=nz}\n else{const wn=wallN(fr,nx,nz,HC.vx,HC.vz),vn=HC.vx*wn.x+HC.vz*wn.z;if(vn<0){HC.vx=(HC.vx-1.6*vn*wn.x)*.92;HC.vz=(HC.vz-1.6*vn*wn.z)*.92}const sx=HC.x+HC.vx*dt,sz=HC.z+HC.vz*dt;if(fr(sx,sz)){HC.x=sx;HC.z=sz}}\n const y0=HC.y;HC.y+=HC.vy*dt;const bot0=y0-HC.r,bot=HC.y-HC.r,hole=sR.up&&rd<(sR.ladder?2:1.7),tol=.4;let best=-1e9;\n if(!hole&&bot0>=-tol)best=0;\n {const fh=floorH(HC.x,HC.z,bot0);if(fh>0&&bot0>=fh-tol)best=Math.max(best,fh)}\n if(!sR.ladder&&sR.up&&rd<1.9){const ly=sR.lift.position.y+.15;if(bot0>=ly-tol)best=Math.max(best,ly)}\n if(bot0>=LOW-tol&&(ri<2?lowerOk(HC.x,HC.z):hexIn(HC.x-CX[ri],HC.z-CZ[ri],.2)))best=Math.max(best,LOW);\n if(best>-1e8&&bot<=best+(HC.rest?.35:0)&&HC.vy<=.1){\n  HC.y=best+HC.r;\n  if(HC.vy<-1.2){HC.vy*=-HC.bn;HC.rest=0;try{SND.clang(.25)}catch(e){}}\n  else{HC.vy=0;HC.rest=1}\n }else if(HC.y<WY+.08){\n  HC.y=WY+.04;HC.vy=0;HC.vx*=.9;HC.vz*=.9;HC.rest=1;if(!HC.spilled)hcSpill();\n }else if(HC.y<-25){\n  HC.x=P.x-Math.sin(yaw)*.9;HC.y=P.y-.5;HC.z=P.z-Math.cos(yaw)*.9;HC.vx=HC.vy=HC.vz=0;HC.rest=0;tip('hot_coffee BOUNCED BACK TO YOU',1800);\n }\n const ceil=Math.min(dctU(HC.x,HC.z)&&!okU(HC.x,HC.z)&&floorH(HC.x,HC.z,HC.y-HC.r)<.3?1.05-HC.r:H-HC.r,rearCeil(HC.x,HC.z,HC.y)-HC.r);\n if(HC.y>ceil){HC.y=ceil;HC.vy*=-.4}\n if(HC.rest){const f=Math.exp(-dt*HC.fr);HC.vx*=f;HC.vz*=f;if(Math.hypot(HC.vx,HC.vz)<.04)HC.vx=HC.vz=0}\n hcOri(dt);\n HC.g.position.set(HC.x,HC.y,HC.z);\n if(HC.px)HC.px.position.set(HC.x,HC.y,HC.z);\n hcSteamTick(HC.stms,!HC.spilled&&HC.mode=='up',now,.58);\n}\nX.HC=HC;"
+  },
+  {
+   "op": "replace",
+   "find": "const ST={id:0,view:0,side:1,hold:0,rmb:0,w:[null,null,null,null,null],rig:null,pose:null,hide:1,wall:0,ads:0,f0:0,lock:0,free:1e9,rc:0,mv:0,lx:0,lz:0,txt:''};",
+   "with": "const ST={id:0,view:0,side:1,hold:0,rmb:0,w:[null,null,null,null,null,null,null],rig:null,pose:null,hide:1,wall:0,ads:0,f0:0,lock:0,free:1e9,rc:0,mv:0,lx:0,lz:0,txt:''};"
+  },
+  {
+   "op": "replace",
+   "find": "if(id<0||id>5)id=0;",
+   "with": "if(id<0||id>6)id=0;if(id==6&&!hcIsDevOk())return;"
+  },
+  {
+   "op": "replace",
+   "find": "const w=id==5?new Cb():id==4?new Gd():new Wp(['','gun','shotgun','xof'][id]);",
+   "with": "const w=id==6?new HcCup():id==5?new Cb():id==4?new Gd():new Wp(['','gun','shotgun','xof'][id]);"
+  },
+  {
+   "op": "replace",
+   "find": "function hudTxt(W){if(W.kind=='gode')return W.d.n+((ST.rmb?1:ST.view)==1?'  GUARD':'  THROW')+(ST.wall>.55?'  LOW-READY':'');",
+   "with": "function hudTxt(W){if(W.kind=='coffee')return W.d.n+(HC.spilled?'  EMPTY':'  HOLD: THROW');if(W.kind=='gode')return W.d.n+((ST.rmb?1:ST.view)==1?'  GUARD':'  THROW')+(ST.wall>.55?'  LOW-READY':'');"
+  },
+  {
+   "op": "replace",
+   "find": "casTick(dt);sparkTick(dt);giTick(dt);growTick(dt);palmWatch();",
+   "with": "casTick(dt);sparkTick(dt);giTick(dt);growTick(dt);palmWatch();hcTick(dt);"
+  },
+  {
+   "op": "replace",
+   "find": "function trig(v){const W0=cur();if(W0&&W0.kind=='gode'){gdTrig(W0,v);return}",
+   "with": "function trig(v){const W0=cur();if(W0&&W0.kind=='coffee'){hcTrig(W0,v);return}if(W0&&W0.kind=='gode'){gdTrig(W0,v);return}"
+  },
+  {
+   "op": "replace",
+   "find": "for(let i=1;i<=5;i++)row(()=>nm[i]+' : '+(ST.id==i?'ON':'OFF'),()=>eqp(ST.id==i?0:i));",
+   "with": "for(let i=1;i<=5;i++)row(()=>nm[i]+' : '+(ST.id==i?'ON':'OFF'),()=>eqp(ST.id==i?0:i));if(hcIsDevOk())row(()=>'hot_coffee : '+(ST.id==6?'ON':'OFF'),()=>{if(ST.id==6)eqp(0);else{hcRemove();HC.spilled=0;HC.given=1;eqp(6)}});"
+  },
+  {
+   "op": "replace",
+   "find": "X.aim=function(){\n if(GI.on&&(GI.st=='rest'||GI.st=='float'||GI.st=='wedge')&&GI.px){",
+   "with": "X.aim=function(){\n if(HC.inWorld&&HC.px){const h=rc.intersectObject(HC.px)[0];if(h&&h.distance<3.2&&lineOk(h)){HK='coffee';return}}\n if(GI.on&&(GI.st=='rest'||GI.st=='float'||GI.st=='wedge')&&GI.px){"
+  },
+  {
+   "op": "replace",
+   "find": "X.act=function(){\n if(HK=='gode'&&GI.on&&(GI.st=='rest'||GI.st=='float'||GI.st=='wedge')){",
+   "with": "X.act=function(){\n if(HK=='coffee'&&HC.inWorld){const sp=HC.spilled;hcRemove();HC.spilled=sp;eqp(6);tip('hot_coffee  -  HOLD: CHARGE THROW   TAP: DROP',3200);return true}\n if(HK=='gode'&&GI.on&&(GI.st=='rest'||GI.st=='float'||GI.st=='wedge')){"
+  },
+  {
+   "op": "replace",
+   "find": "if(!HANDS&&v){const m=new T.MeshStandardMaterial({color:0x14171d,roughness:.6,metalness:.2,emissive:0x0c0f14});",
+   "with": "if(!HANDS&&v){const m=new T.MeshStandardMaterial({color:0x22ff66,emissive:0x0d8833,roughness:.35,metalness:.1,transparent:true,opacity:.45,depthWrite:false});"
+  },
+  {
+   "op": "replace",
+   "find": " if(b.st=='held'){const k=Math.min(1,dt*14),fx=-Math.sin(yaw),fz=-Math.cos(yaw);let lim=.95;rc2.set(PV.set(P.x,P.y-.6,P.z),PW.set(fx,0,fz));rc2.far=1.3;const hh=rc2.intersectObjects(getCOL(b.g),false)[0];if(hh)lim=Math.min(lim,hh.distance-.3);\n  while(lim>.15&&!freeAt(P.x+fx*lim,P.z+fz*lim))lim-=.05;lim=Math.max(.1,lim);BH.d+=(lim-BH.d)*Math.min(1,dt*10);const t=Math.min(1,BH.d/.95);\n  b.x+=(P.x+fx*BH.d-b.x)*k;b.y+=(P.y-.6-(1-t)*.35+Math.sin(pitch)*.5*t-b.y)*k;b.z+=(P.z+fz*BH.d-b.z)*k;b.vx=b.vy=b.vz=0;b.g.position.set(b.x,b.y,b.z);if(b.k)bkOri(b,dt,0);return}",
+   "with": " if(b.st=='held'){const k=Math.min(1,dt*14),fx=-Math.sin(yaw),fz=-Math.cos(yaw),rcY=P.y-.6-CR.k*.72;let lim=.95;rc2.set(PV.set(P.x,rcY,P.z),PW.set(fx,0,fz));rc2.far=1.3;const hh=rc2.intersectObjects(getCOL(b.g),false)[0];if(hh)lim=Math.min(lim,hh.distance-.3);\n  while(lim>.15&&!freeAt(P.x+fx*lim,P.z+fz*lim))lim-=.05;lim=Math.max(.1,lim);BH.d+=(lim-BH.d)*Math.min(1,dt*10);const t=Math.min(1,BH.d/.95);\n  const nx=b.x+(P.x+fx*BH.d-b.x)*k,nz=b.z+(P.z+fz*BH.d-b.z)*k;let ny=b.y+(rcY-(1-t)*.35+Math.sin(pitch)*.5*t-b.y)*k;const sr=b.k=='bk'?.21:b.r;\n  if(P.y>-9){let mh=0;for(let i=0;i<9;i++){const a=i?(i-1)*Math.PI/4:0,dr=i?sr:0,sh=surfH(nx+Math.cos(a)*dr,nz+Math.sin(a)*dr);if(sh>mh&&sh<=SUP+1.05&&sh<=H-.45)mh=sh}if(mh>0&&ny<mh+sr)ny=mh+sr;\n   const q=corrUV(nx,nz),inD=q[0]>A-.9&&q[0]<UE+.9&&Math.abs(q[1]+VZ)<.65,inG=Math.abs(q[0]-UB)<.55&&q[1]>-2.62&&q[1]<-2.15;\n   if(CR.in||((inD||inG)&&P.y-CR.k*1.2<1.25&&b.y<1.25)){const dC=inG?.85:1.05;ny=clamp(ny,.01+sr,dC-sr-.02)}}\n  b.x=nx;b.y=ny;b.z=nz;b.vx=b.vy=b.vz=0;b.g.position.set(b.x,b.y,b.z);if(b.k)bkOri(b,dt,0);return}"
+  },
+  {
+   "op": "replace",
+   "find": " const ceil=Math.min(dctU(b.x,b.z)&&!okU(b.x,b.z)&&floorH(b.x,b.z,b.y-b.r)<.3?1.05-b.r:H-b.r,rearCeil(b.x,b.z,b.y)-b.r);if(b.y>ceil){b.y=ceil;b.vy*=-.4}",
+   "with": " const qd=corrUV(b.x,b.z),inDg=Math.abs(qd[0]-UB)<.55&&qd[1]>-2.62&&qd[1]<-2.15,inDc=(dctU(b.x,b.z)||(qd[0]>A-.9&&qd[0]<UE+.9&&Math.abs(qd[1]+VZ)<.62))&&!okU(b.x,b.z),dc=b.y<1.25&&floorH(b.x,b.z,b.y-b.r)<.3?(inDg?.85-b.r-.02:inDc?1.05-b.r-.02:H-b.r):H-b.r,ceil=Math.min(dc,rearCeil(b.x,b.z,b.y)-b.r);if(b.y>ceil){b.y=ceil;b.vy*=-.4}"
+  }
+ ]
+}
