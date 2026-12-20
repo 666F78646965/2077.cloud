@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nightstorm Browser</title>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;box-sizing:border-box}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#000}
+body{font-family:'Chakra Petch',system-ui,sans-serif;color:#fff;touch-action:manipulation}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+h1{position:fixed;left:calc(18px + env(safe-area-inset-left,0px));top:calc(16px + env(safe-area-inset-top,0px));font-size:clamp(22px,5vmin,38px);letter-spacing:.14em;color:#fff;text-shadow:0 0 22px rgba(255,255,255,.55);z-index:10;pointer-events:none}
+h1 small{margin-left:.9em;font-size:.38em;font-weight:500;letter-spacing:.3em;opacity:.7}
+.glass{--cut:10px;position:relative;border:0;color:rgba(255,255,255,.82);clip-path:polygon(0 0,calc(100% - var(--cut)) 0,100% var(--cut),100% 100%,var(--cut) 100%,0 calc(100% - var(--cut)));background:linear-gradient(225deg,transparent calc(var(--cut)*.7071),rgba(255,255,255,.38) 0 calc(var(--cut)*.7071 + 1px),transparent 0) top right/calc(var(--cut)*2) calc(var(--cut)*2) no-repeat,linear-gradient(45deg,transparent calc(var(--cut)*.7071),rgba(255,255,255,.2) 0 calc(var(--cut)*.7071 + 1px),transparent 0) bottom left/calc(var(--cut)*2) calc(var(--cut)*2) no-repeat,linear-gradient(90deg,rgba(255,255,255,.5),rgba(255,255,255,.14) 45%,rgba(255,255,255,.28)) top/100% 1px no-repeat,linear-gradient(180deg,rgba(255,255,255,.36),rgba(255,255,255,.08) 60%,rgba(255,255,255,.14)) left/1px 100% no-repeat,linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.22)) right/1px 100% no-repeat,linear-gradient(0deg,rgba(255,255,255,.34) 1px,rgba(0,0,0,.42) 1px 3px,rgba(255,255,255,.14) 3px 4px,transparent 4px),linear-gradient(rgba(0,0,0,.44),rgba(0,0,0,.62));-webkit-backdrop-filter:blur(8px) saturate(1.2);backdrop-filter:blur(8px) saturate(1.2);transition:background-color .2s,color .2s,box-shadow .2s}
+button.glass{cursor:pointer;font:500 12px 'Chakra Petch',system-ui,sans-serif;letter-spacing:.1em;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+button.glass:hover{background-color:rgba(255,255,255,.09);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+button.glass:active{transform:translateY(1px)}
+button.glass:focus-visible,select:focus-visible,input:focus-visible{outline:1px solid rgba(255,255,255,.7);outline-offset:-3px}
+.panel{position:fixed;left:calc(18px + env(safe-area-inset-left,0px));top:calc(72px + env(safe-area-inset-top,0px));width:min(390px,calc(100% - 36px));display:flex;flex-direction:column;gap:8px;z-index:10}
+.label{font:500 10px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em;color:rgba(255,255,255,.5);text-transform:uppercase}
+.row{display:flex;gap:6px;align-items:stretch}
+.sel-wrap{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.sel-box{display:flex;align-items:center;height:36px;padding:0 8px 2px 10px}
+.sel-box select{flex:1;min-width:0;width:100%;height:100%;border:0;background:transparent;color:#fff;font:500 12px 'Chakra Petch',system-ui,sans-serif;letter-spacing:.08em;cursor:pointer;outline:none;appearance:none;-webkit-appearance:none;padding-right:18px}
+.sel-box select option{background:#0b0d12;color:#fff}
+.sel-box::after{content:'';width:0;height:0;margin-left:-12px;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid rgba(255,255,255,.7);pointer-events:none}
+.icon-btn{width:36px;height:36px;flex:none;padding:0;display:grid;place-items:center}
+.icon-btn svg{display:block;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.act-btn{height:36px;padding:0 14px 2px;flex:none}
+.act-btn.primary{color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.26)}
+.act-btn.grow{flex:1}
+.custom-drawer{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s cubic-bezier(.7,0,.2,1)}
+.custom-drawer.open{grid-template-rows:1fr}
+.custom-drawer>div{min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:6px}
+.custom-inner{padding-top:2px;display:flex;flex-direction:column;gap:6px}
+.url-input{flex:1;min-width:0;height:34px;padding:0 12px 2px;font:11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;color:#fff;outline:none}
+.url-input::placeholder{color:rgba(255,255,255,.35)}
+.status{min-height:14px;font:11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;color:rgba(255,255,255,.52);text-shadow:0 1px 2px rgba(0,0,0,.8);word-break:break-word}
+.status.err{color:rgba(255,105,115,.92)}
+.status.ok{color:rgba(120,255,180,.9)}
+.hud-right{position:fixed;right:calc(18px + env(safe-area-inset-right,0px));top:calc(18px + env(safe-area-inset-top,0px));z-index:10;display:flex;flex-direction:column;align-items:flex-end;gap:6px;max-width:min(340px,46vw);pointer-events:none;text-align:right}
+.clock-row{display:flex;align-items:center;gap:10px;pointer-events:auto}
+#clock{font:500 clamp(14px,2.4vmin,20px)/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.14em;color:rgba(255,255,255,.78);font-variant-numeric:tabular-nums;text-shadow:0 0 12px rgba(255,255,255,.25)}
+#netDot{position:relative;width:12px;height:12px;padding:0;border:1px solid rgba(255,255,255,.3);border-radius:50%;background:#ffd400;box-shadow:0 0 8px #ffd400,0 0 18px rgba(255,212,0,.5);cursor:pointer;flex:none;transition:background-color .18s,box-shadow .18s}
+#netDot::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:1px solid rgba(255,255,255,.16)}
+#netDot.sync{animation:blinkYellow .6s ease-in-out infinite}
+#netDot.trans{animation:blinkOrange .45s ease-in-out infinite}
+#netDot.online{background:#14ff6e;box-shadow:0 0 8px #14ff6e,0 0 18px rgba(20,255,110,.55)}
+#netDot.offline{background:#ff2a3d;box-shadow:0 0 8px #ff2a3d,0 0 18px rgba(255,42,61,.6)}
+@keyframes blinkYellow{0%,100%{background:#ffd400;box-shadow:0 0 9px #ffd400,0 0 18px rgba(255,212,0,.65);opacity:1}50%{background:#4a3d00;box-shadow:none;opacity:.35}}
+@keyframes blinkOrange{0%,100%{background:#ff8c1a;box-shadow:0 0 10px #ff8c1a,0 0 20px rgba(255,140,26,.7);opacity:1}50%{background:#4a2400;box-shadow:none;opacity:.35}}
+#telemetry{font:10.5px/1.45 ui-monospace,Menlo,Consolas,monospace;color:rgba(255,255,255,.5);letter-spacing:.04em;white-space:pre-line;word-break:break-word}
+@media (max-width:680px){
+  .panel{top:calc(62px + env(safe-area-inset-top,0px));width:calc(100% - 36px)}
+  .hud-right{top:calc(18px + env(safe-area-inset-top,0px));max-width:44vw}
+  #telemetry{display:none}
+}
+@media (max-height:500px){
+  h1{top:8px}
+  .panel{top:46px}
+  .hud-right{top:10px}
+}
+</style>
+</head>
+<body>
+<h1>NIGHTSTORM<small>browser</small></h1>
+
+<div class="panel" aria-label="Browser launcher">
+  <div class="row" style="align-items:flex-end">
+    <div class="sel-wrap">
+      <span class="label">ONLINE</span>
+      <div class="row">
+        <div class="glass sel-box" style="flex:1;min-width:0">
+          <select id="sourceSelect" aria-label="Online browser source">
+            <option value="">Scanning /browser...</option>
+          </select>
+        </div>
+        <button id="refreshBtn" class="glass icon-btn" type="button" title="Refresh sources" aria-label="Refresh sources">
+          <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>
+        </button>
+      </div>
+    </div>
+    <button id="uploadBtn" class="glass act-btn" type="button">LOCAL / CUSTOM</button>
+    <input id="fileInput" type="file" hidden>
+  </div>
+
+  <div class="row">
+    <button id="launchBtn" class="glass act-btn primary grow" type="button">LAUNCH</button>
+    <button id="customToggle" class="glass act-btn" type="button" aria-expanded="false">CUSTOM ▾</button>
+  </div>
+
+  <div id="customDrawer" class="custom-drawer">
+    <div>
+      <div class="custom-inner">
+        <span class="label">VIA URL</span>
+        <div class="row">
+          <input id="urlInput" class="glass url-input" type="url" placeholder="https://2077.cloud.domain.ext" autocomplete="off" spellcheck="false" aria-label="Custom 2077.cloud URL">
+          <button id="urlLaunchBtn" class="glass act-btn" type="button">OPEN</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+</div>
+
+<div class="hud-right">
+  <div class="clock-row">
+    <div id="clock">00:00:00</div>
+    <button id="netDot" class="sync" type="button" title="Checking connection" aria-label="Connection status"></button>
+  </div>
+  <div id="telemetry"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=>{
+'use strict';
+
+const GH_REPO='666F78646965/2077.cloud';
+const GH_BRANCH='main';
+const CYCLE_MS=12*3600*1000;
+const SLOTS=960;
+const M=180;
+const PACKET_COUNT=44;
+
+const palettes={
+  Spectrum:['#ff6a00','#8a2be2','#14ff6e','#d58cff','#1434c4'],
+  Violet:['#8a2be2','#6200ff','#b06dff'],
+  Mauve:['#dc9cff','#b35cc8','#8d42a8'],
+  Midnight:['#0a2aa8','#1746e0','#4f7cff'],
+  Orange:['#ff6a00','#ff8c1a','#ffb347'],
+  Green:['#14ff6e','#00c46a','#6dffb5']
+};
+const palKeys=Object.keys(palettes);
+
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+const golden=Math.PI*(3-Math.sqrt(5));
+const sphereVariants=[
+  {name:'fibonacci',span:.82,speed:.07,amp:.06,gen:i=>{
+    const y=1-(i+.5)/M*2,r=Math.sqrt(Math.max(0,1-y*y)),a=i*golden;
+    return V(Math.cos(a)*r,y,Math.sin(a)*r).multiplyScalar(2.4);
+  }},
+  {name:'dualShell',span:.88,speed:.09,amp:.05,gen:i=>{
+    const outer=i%3!==0,rad=outer?2.65:1.35,idx=outer?Math.floor(i*2/3):Math.floor(i/3),tot=outer?Math.ceil(M*2/3):Math.ceil(M/3);
+    const y=1-(idx+.5)/tot*2,r=Math.sqrt(Math.max(0,1-y*y)),a=idx*golden*(outer?1:-1.618);
+    return V(Math.cos(a)*r,y,Math.sin(a)*r).multiplyScalar(rad);
+  }},
+  {name:'latRings',span:.78,speed:.065,amp:.07,gen:i=>{
+    const rings=10,ring=i%rings,pos=Math.floor(i/rings),per=Math.ceil(M/rings);
+    const phi=(ring+1)/(rings+1)*Math.PI,y=Math.cos(phi),r=Math.sin(phi),a=pos/per*Math.PI*2+ring*.35;
+    return V(Math.cos(a)*r,y,Math.sin(a)*r).multiplyScalar(2.45);
+  }},
+  {name:'meridians',span:.84,speed:.08,amp:.05,gen:i=>{
+    const arcs=12,arc=i%arcs,pos=Math.floor(i/arcs),per=Math.ceil(M/arcs);
+    const lat=(pos+.5)/per*Math.PI-Math.PI/2,lon=arc/arcs*Math.PI*2;
+    return V(Math.cos(lat)*Math.cos(lon),Math.sin(lat),Math.cos(lat)*Math.sin(lon)).multiplyScalar(2.38);
+  }},
+  {name:'harmonic',span:.86,speed:.11,amp:.09,gen:i=>{
+    const y=1-(i+.5)/M*2,r=Math.sqrt(Math.max(0,1-y*y)),a=i*golden;
+    const wave=1+.18*Math.sin(y*8)*Math.cos(a*4);
+    return V(Math.cos(a)*r,y,Math.sin(a)*r).multiplyScalar(2.32*wave);
+  }},
+  {name:'spiral',span:.74,speed:.085,amp:.04,gen:i=>{
+    const t=i/(M-1),y=1-2*t,r=Math.sqrt(Math.max(0,1-y*y)),a=t*Math.PI*22;
+    return V(Math.cos(a)*r,y,Math.sin(a)*r).multiplyScalar(2.42);
+  }},
+  {name:'triShell',span:.85,speed:.06,amp:.05,gen:i=>{
+    const layer=i%3,rad=[1.05,1.85,2.68][layer],idx=Math.floor(i/3),tot=Math.ceil(M/3);
+    const y=1-(idx+.5)/tot*2,r=Math.sqrt(Math.max(0,1-y*y)),a=idx*golden+layer*1.1;
+    return V(Math.cos(a)*r,y,Math.sin(a)*r).multiplyScalar(rad);
+  }},
+  {name:'orbital',span:.8,speed:.1,amp:.06,gen:i=>{
+    if(i<M-36){
+      const y=1-(i+.5)/(M-36)*2,r=Math.sqrt(Math.max(0,1-y*y)),a=i*golden;
+      return V(Math.cos(a)*r,y,Math.sin(a)*r).multiplyScalar(2.05);
+    }
+    const k=i-(M-36),a=k/36*Math.PI*2,rad=2.85;
+    return V(Math.cos(a)*rad,Math.sin(a)*.65,Math.sin(a)*rad);
+  }}
+];
+
+function mulberry32(a){
+  return()=>{
+    a|=0;a=a+0x6D2B79F5|0;
+    let t=Math.imul(a^a>>>15,1|a);
+    t=t+Math.imul(t^t>>>7,61|t)^t;
+    return((t^t>>>14)>>>0)/4294967296;
+  };
+}
+
+function buildSchedule(epoch){
+  const rng=mulberry32(epoch*2654435761^0x9e3779b9);
+  const seq=[];
+  let prevV=-1,prevP=-1;
+  for(let i=0;i<SLOTS;i++){
+    let vi=Math.floor(rng()*sphereVariants.length);
+    if(vi===prevV)vi=(vi+1+Math.floor(rng()*(sphereVariants.length-1)))%sphereVariants.length;
+    let pi=Math.floor(rng()*palKeys.length);
+    if(pi===prevP)pi=(pi+1+Math.floor(rng()*(palKeys.length-1)))%palKeys.length;
+    prevV=vi;prevP=pi;
+    seq.push({
+      v:vi,
+      p:palKeys[pi],
+      rotX:(rng()-.5)*.9,
+      rotZ:(rng()-.5)*.45,
+      scale:.92+rng()*.18,
+      flow:1.1+rng()*1.9
+    });
+  }
+  return seq;
+}
+
+const ren=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});
+ren.setClearColor(0x000000,1);
+document.body.prepend(ren.domElement);
+
+const scene=new THREE.Scene();
+const lens=new THREE.PerspectiveCamera(60,1,.1,50);
+lens.position.z=6.2;
+const web=new THREE.Group();
+scene.add(web);
+
+const dotCanvas=document.createElement('canvas');
+dotCanvas.width=dotCanvas.height=64;
+const pen=dotCanvas.getContext('2d');
+const halo=pen.createRadialGradient(32,32,0,32,32,32);
+halo.addColorStop(0,'#fff');
+halo.addColorStop(.2,'#fff');
+halo.addColorStop(.45,'rgba(255,255,255,.26)');
+halo.addColorStop(1,'rgba(255,255,255,0)');
+pen.fillStyle=halo;
+pen.fillRect(0,0,64,64);
+
+const glow={vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending};
+const dotted={...glow,map:new THREE.CanvasTexture(dotCanvas)};
+
+function layer(count,Type,material){
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(count*3),3));
+  geo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(count*3),3));
+  const mesh=new Type(geo,material);
+  mesh.frustumCulled=false;
+  web.add(mesh);
+  return geo;
+}
+
+const wire=new THREE.LineBasicMaterial({...glow,opacity:.58});
+const links=layer(M*6,THREE.LineSegments,wire);
+const nodes=layer(M,THREE.Points,new THREE.PointsMaterial({...dotted,size:.17}));
+const packets=layer(PACKET_COUNT,THREE.Points,new THREE.PointsMaterial({...dotted,size:.28}));
+
+const tones={};
+for(const k in palettes)tones[k]=palettes[k].map(h=>new THREE.Color(h));
+
+let activeEpoch=Math.floor(Date.now()/CYCLE_MS);
+let schedule=buildSchedule(activeEpoch);
+let curSlot=-1;
+let goals=Array.from({length:M},(_,i)=>sphereVariants[0].gen(i));
+const at=goals.map(v=>v.clone());
+const pos=at.map(v=>v.clone());
+const paint=at.map(()=>new THREE.Color(1,1,1));
+const near=at.map(()=>[]);
+const flow=Array.from({length:PACKET_COUNT},(_,i)=>({a:(i*4)%M,b:(i*4)%M,t:Math.random()}));
+const spot=V(),shade=new THREE.Color(),white=new THREE.Color(1,1,1);
+let activePal=palKeys[0],curSpan=.82,tgtSpan=.82,curSpeed=.07,tgtSpeed=.07,curAmp=.06,tgtAmp=.06,curFlow=1.6,tgtFlow=1.6,curRotX=0,tgtRotX=0,curRotZ=0,tgtRotZ=0,curScale=1,tgtScale=1,rotY=0,last=performance.now();
+
+function applySlot(slot){
+  const v=sphereVariants[slot.v];
+  goals=Array.from({length:M},(_,i)=>v.gen(i));
+  activePal=slot.p;
+  tgtSpan=v.span;
+  tgtSpeed=v.speed;
+  tgtAmp=v.amp;
+  tgtFlow=slot.flow;
+  tgtRotX=slot.rotX;
+  tgtRotZ=slot.rotZ;
+  tgtScale=slot.scale;
+}
+
+function checkSchedule(){
+  const now=Date.now();
+  const epoch=Math.floor(now/CYCLE_MS);
+  if(epoch!==activeEpoch){
+    activeEpoch=epoch;
+    schedule=buildSchedule(epoch);
+    curSlot=-1;
+  }
+  const slotIdx=Math.floor((now%CYCLE_MS)/(CYCLE_MS/SLOTS))%SLOTS;
+  if(slotIdx!==curSlot){
+    curSlot=slotIdx;
+    applySlot(schedule[slotIdx]);
+  }
+}
+
+function resize(){
+  ren.setPixelRatio(Math.min(devicePixelRatio||1,2));
+  ren.setSize(innerWidth,innerHeight,false);
+  lens.aspect=innerWidth/Math.max(1,innerHeight);
+  lens.updateProjectionMatrix();
+  web.scale.setScalar(Math.min(1,.38+lens.aspect*.68));
+}
+addEventListener('resize',resize);
+resize();
+checkSchedule();
+
+function loop(ms){
+  requestAnimationFrame(loop);
+  const now=ms/1000,dt=Math.min((ms-last)/1000,.05);
+  last=ms;
+  checkSchedule();
+  const ease=1-Math.exp(-dt*1.35);
+  const tint=tones[activePal];
+  curSpan+=(tgtSpan-curSpan)*ease;
+  curSpeed+=(tgtSpeed-curSpeed)*ease;
+  curAmp+=(tgtAmp-curAmp)*ease;
+  curFlow+=(tgtFlow-curFlow)*ease;
+  curRotX+=(tgtRotX-curRotX)*ease;
+  curRotZ+=(tgtRotZ-curRotZ)*ease;
+  curScale+=(tgtScale-curScale)*ease;
+  rotY+=dt*curSpeed;
+
+  const nArr=nodes.attributes.position.array,cArr=nodes.attributes.color.array;
+  for(let i=0;i<M;i++){
+    at[i].lerp(goals[i],ease);
+    pos[i].set(
+      at[i].x+Math.sin(now*.9+i)*curAmp,
+      at[i].y+Math.cos(now*.75+i*2)*curAmp,
+      at[i].z+Math.sin(now*.6+i*3)*curAmp
+    );
+    pos[i].toArray(nArr,i*3);
+    paint[i].lerp(tint[(i>>3)%tint.length],ease*1.8).toArray(cArr,i*3);
+    near[i].length=0;
+  }
+
+  const lPos=links.attributes.position.array,lCol=links.attributes.color.array;
+  let count=0;
+  for(let i=0;i<M;i++){
+    for(let j=i+1;j<M&&near[i].length<6;j++){
+      const d=pos[i].distanceTo(pos[j]);
+      if(d>curSpan||near[j].length>=6)continue;
+      const fade=Math.min(1,(1-d/curSpan)*5);
+      near[i].push(j);
+      near[j].push(i);
+      pos[i].toArray(lPos,count);
+      pos[j].toArray(lPos,count+3);
+      shade.copy(paint[i]).multiplyScalar(fade).toArray(lCol,count);
+      shade.copy(paint[j]).multiplyScalar(fade).toArray(lCol,count+3);
+      count+=6;
+    }
+  }
+  links.setDrawRange(0,count/3);
+
+  const pPos=packets.attributes.position.array,pCol=packets.attributes.color.array;
+  for(let i=0;i<PACKET_COUNT;i++){
+    const q=flow[i];
+    q.t+=dt*curFlow;
+    if(q.t>=1){
+      q.a=near[q.b].length?q.b:Math.floor(Math.random()*M);
+      const nx=near[q.a];
+      q.b=nx.length?nx[Math.floor(Math.random()*nx.length)]:q.a;
+      q.t=0;
+    }
+    spot.lerpVectors(pos[q.a],pos[q.b],Math.min(q.t,1)).toArray(pPos,i*3);
+    shade.copy(paint[q.a]).lerp(white,.45).toArray(pCol,i*3);
+  }
+
+  nodes.attributes.position.needsUpdate=nodes.attributes.color.needsUpdate=true;
+  links.attributes.position.needsUpdate=links.attributes.color.needsUpdate=true;
+  packets.attributes.position.needsUpdate=packets.attributes.color.needsUpdate=true;
+
+  web.rotation.set(curRotX+Math.sin(now*.13)*.18,rotY,curRotZ+Math.cos(now*.09)*.1);
+  web.scale.setScalar(Math.min(1,.38+lens.aspect*.68)*curScale);
+  ren.render(scene,lens);
+}
+requestAnimationFrame(loop);
+
+const clockEl=document.getElementById('clock');
+const telEl=document.getElementById('telemetry');
+const dotEl=document.getElementById('netDot');
+let publicIp='...';
+
+function tickClock(){
+  const d=new Date();
+  clockEl.textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0');
+}
+tickClock();
+setInterval(tickClock,1000);
+
+function detectBrowser(){
+  const ua=navigator.userAgent;
+  if(/Edg\/(\d+)/.test(ua))return'Edge '+RegExp.$1;
+  if(/OPR\/(\d+)/.test(ua))return'Opera '+RegExp.$1;
+  if(/Chrome\/(\d+)/.test(ua))return'Chrome '+RegExp.$1;
+  if(/Firefox\/(\d+)/.test(ua))return'Firefox '+RegExp.$1;
+  if(/Version\/(\d+).*Safari/.test(ua))return'Safari '+RegExp.$1;
+  return'Browser';
+}
+
+function renderTelemetry(){
+  const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC';
+  const nav=navigator;
+  const conn=nav.connection||nav.mozConnection||nav.webkitConnection;
+  const lines=[
+    'IP '+publicIp,
+    detectBrowser()+' / '+(nav.platform||'unknown'),
+    (nav.language||'en')+' / '+tz,
+    innerWidth+'x'+innerHeight+' @'+(devicePixelRatio||1).toFixed(1)+'x',
+    'CPU '+(nav.hardwareConcurrency||'?')+(nav.deviceMemory?' / RAM '+nav.deviceMemory+'GB':'')
+  ];
+  if(conn&&conn.effectiveType)lines.push('NET '+String(conn.effectiveType).toUpperCase()+(conn.downlink?' '+conn.downlink+'Mbps':''));
+  telEl.textContent=lines.join('\n');
+}
+addEventListener('resize',renderTelemetry);
+renderTelemetry();
+
+async function fetchPublicIp(){
+  const endpoints=['https://api.ipify.org?format=json','https://api64.ipify.org?format=json'];
+  for(const url of endpoints){
+    try{
+      const ac=new AbortController();
+      const id=setTimeout(()=>ac.abort(),4000);
+      const r=await fetch(url,{cache:'no-store',signal:ac.signal});
+      clearTimeout(id);
+      if(!r.ok)continue;
+      const j=await r.json();
+      if(j&&j.ip){publicIp=String(j.ip);renderTelemetry();return true}
+    }catch{}
+  }
+  return false;
+}
+
+let netState='sync';
+let settledState=null;
+let transTimer=null;
+let bootDone=false;
+
+function setDotVisual(mode){
+  netState=mode;
+  dotEl.className=mode;
+  dotEl.title=mode==='online'?'ONLINE':mode==='offline'?'OFFLINE':mode==='sync'?'SYNCING':'TRANSITIONING';
+}
+
+function transitionTo(targetOnline){
+  const target=targetOnline?'online':'offline';
+  if(!bootDone){
+    settledState=target;
+    if(target==='online'){
+      setDotVisual('online');
+    }else{
+      if(transTimer)clearTimeout(transTimer);
+      setDotVisual('trans');
+      transTimer=setTimeout(()=>setDotVisual('offline'),4000);
+    }
+    bootDone=true;
+    return;
+  }
+  if(settledState===target)return;
+  settledState=target;
+  if(transTimer)clearTimeout(transTimer);
+  setDotVisual('trans');
+  transTimer=setTimeout(()=>setDotVisual(target),4000);
+}
+
+async function probeOnline(){
+  if(navigator.onLine===false)return false;
+  const targets=[
+    {url:'https://api.ipify.org?format=json',mode:'cors',ip:true},
+    {url:'https://www.cloudflare.com/cdn-cgi/trace',mode:'no-cors',ip:false}
+  ];
+  for(const t of targets){
+    try{
+      const ac=new AbortController();
+      const id=setTimeout(()=>ac.abort(),4000);
+      const r=await fetch(t.url,{cache:'no-store',mode:t.mode,signal:ac.signal});
+      clearTimeout(id);
+      if(t.mode==='no-cors'||r.ok){
+        if(t.ip){
+          try{const j=await r.json();if(j&&j.ip){publicIp=String(j.ip);renderTelemetry()}}catch{}
+        }
+        return true;
+      }
+    }catch{}
+  }
+  return false;
+}
+
+async function checkNetwork(){
+  const ok=await probeOnline();
+  if(!ok&&publicIp==='...'){publicIp='OFFLINE';renderTelemetry()}
+  if(ok&&publicIp==='OFFLINE')fetchPublicIp();
+  transitionTo(ok);
+}
+
+(async()=>{
+  setDotVisual('sync');
+  const startProbe=probeOnline();
+  await new Promise(r=>setTimeout(r,1800));
+  const ok=await startProbe;
+  if(!ok){publicIp='OFFLINE';renderTelemetry()}
+  transitionTo(ok);
+  setInterval(checkNetwork,10000);
+})();
+dotEl.onclick=()=>{checkNetwork()};
+addEventListener('online',checkNetwork);
+addEventListener('offline',checkNetwork);
+
+const sourceSelect=document.getElementById('sourceSelect');
+const refreshBtn=document.getElementById('refreshBtn');
+const uploadBtn=document.getElementById('uploadBtn');
+const fileInput=document.getElementById('fileInput');
+const launchBtn=document.getElementById('launchBtn');
+const customToggle=document.getElementById('customToggle');
+const customDrawer=document.getElementById('customDrawer');
+const urlInput=document.getElementById('urlInput');
+const urlLaunchBtn=document.getElementById('urlLaunchBtn');
+const statusEl=document.getElementById('status');
+
+let onlineEntries=[];
+
+function setStatus(msg,kind=''){
+  statusEl.textContent=msg;
+  statusEl.className='status'+(kind?' '+kind:'');
+}
+
+const isHtml=t=>/^\s*(<!doctype\s+html|<html)/i.test(t.slice(0,4096))||(/<head[\s>]/i.test(t.slice(0,8192))&&/<body[\s>]/i.test(t));
+
+function injectBase(html,baseHref){
+  if(/<base[\s>]/i.test(html))return html;
+  const tag='<base href="'+baseHref.replace(/"/g,'&quot;')+'">';
+  const m=/<head[^>]*>/i.exec(html);
+  return m?html.slice(0,m.index+m[0].length)+tag+html.slice(m.index+m[0].length):tag+html;
+}
+
+function launchDocument(html,baseHref){
+  const out=baseHref?injectBase(html,baseHref):html;
+  document.open();
+  document.write(out);
+  document.close();
+}
+
+function sortBrowserEntries(list){
+  return list.slice().sort((a,b)=>{
+    if(a.name==='browser'&&b.name!=='browser')return -1;
+    if(b.name==='browser'&&a.name!=='browser')return 1;
+    return a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'});
+  });
+}
+
+async function listOnlineSources(){
+  setStatus('SCANNING /browser...');
+  let items=[];
+  try{
+    const r=await fetch('api/browser-list',{cache:'no-store'});
+    if(r.ok){
+      const j=await r.json();
+      if(Array.isArray(j))items=j.map(e=>({name:String(e.name),url:String(e.path),isDefault:e.name==='browser'}));
+    }
+  }catch{}
+  if(!items.length){
+    try{
+      const r=await fetch('https://api.github.com/repos/'+GH_REPO+'/contents/browser?ref='+GH_BRANCH,{cache:'no-store'});
+      if(r.ok){
+        const j=await r.json();
+        if(Array.isArray(j)){
+          items=j.filter(e=>e&&e.type==='file').map(e=>({
+            name:String(e.name),
+            url:'browser/'+encodeURIComponent(e.name),
+            rawUrl:e.download_url||'',
+            isDefault:e.name==='browser'
+          }));
+        }
+      }
+    }catch{}
+  }
+  if(!items.length){
+    try{
+      const r=await fetch('browser/browser',{method:'HEAD',cache:'no-store'});
+      if(r.ok)items=[{name:'browser',url:'browser/browser',isDefault:true}];
+    }catch{}
+  }
+  onlineEntries=sortBrowserEntries(items);
+  sourceSelect.innerHTML='';
+  if(!onlineEntries.length){
+    const opt=document.createElement('option');
+    opt.value='';
+    opt.textContent='No files in /browser';
+    sourceSelect.append(opt);
+    setStatus('NO FILES IN /browser','err');
+    return;
+  }
+  onlineEntries.forEach((e,idx)=>{
+    const opt=document.createElement('option');
+    opt.value=String(idx);
+    opt.textContent=e.isDefault?e.name+' (default)':e.name;
+    sourceSelect.append(opt);
+  });
+  const defIdx=onlineEntries.findIndex(e=>e.isDefault);
+  sourceSelect.value=String(defIdx>=0?defIdx:0);
+  setStatus(onlineEntries.length+' SOURCE(S) READY','ok');
+}
+
+const countOcc=(h,s)=>s?h.split(s).length-1:0;
+const matchCount=(c,n)=>{if(c==null)c=1;if(c==='any')return true;if(c==='all')return n>=1;return n===c};
+
+function applyPatch(html,p){
+  let h=html,done=0;
+  p.ops.forEach((o,i)=>{
+    const E=m=>{throw new Error('op '+i+' ('+o.op+'): '+m)};
+    const need=k=>{if(typeof o[k]!=='string')E(k+' missing')};
+    switch(o.op){
+      case'replace':case'insert_before':case'insert_after':case'delete':{
+        need('find');
+        if(!o.find.length)E('empty find');
+        const n=countOcc(h,o.find);
+        if(!matchCount(o.count,n))E('matched '+n+'x');
+        const w=o.op==='replace'?(need('with'),o.with):o.op==='delete'?'':(need('text'),o.op==='insert_before'?o.text+o.find:o.find+o.text);
+        h=h.split(o.find).join(w);
+        done++;
+        break;
+      }
+      case'regex':{
+        need('pattern');need('with');
+        const re=new RegExp(o.pattern,o.flags==null?'g':o.flags);
+        const g=re.global?(h.match(re)||[]).length:(re.test(h)?1:0);
+        re.lastIndex=0;
+        if(!matchCount(o.count,g))E('pattern matched '+g+'x');
+        h=h.replace(re,o.with);
+        done++;
+        break;
+      }
+      case'prepend_head':{
+        need('text');
+        const m=/<head[^>]*>/i.exec(h);
+        if(!m)E('no head');
+        h=h.slice(0,m.index+m[0].length)+o.text+h.slice(m.index+m[0].length);
+        done++;
+        break;
+      }
+      case'append_head':{
+        need('text');
+        const k=h.search(/<\/head>/i);
+        if(k<0)E('no /head');
+        h=h.slice(0,k)+o.text+h.slice(k);
+        done++;
+        break;
+      }
+      case'append_body':{
+        need('text');
+        const k=h.toLowerCase().lastIndexOf('</body>');
+        if(k<0)E('no /body');
+        h=h.slice(0,k)+o.text+h.slice(k);
+        done++;
+        break;
+      }
+      default:E('unknown op');
+    }
+  });
+  return{html:h,ops:done};
+}
+
+async function listUpdateFiles(){
+  let files=[];
+  try{
+    const r=await fetch('api/nightstorm-updates',{cache:'no-store'});
+    if(r.ok){
+      const j=await r.json();
+      if(Array.isArray(j))files=j.map(e=>({name:String(e.name),url:String(e.path)}));
+    }
+  }catch{}
+  if(!files.length){
+    try{
+      const r=await fetch('https://api.github.com/repos/'+GH_REPO+'/contents/nightstorm/update?ref='+GH_BRANCH,{cache:'no-store'});
+      if(r.ok){
+        const j=await r.json();
+        if(Array.isArray(j)){
+          files=j.filter(e=>e&&e.type==='file'&&(!/\.[a-z0-9]+$/i.test(e.name)||/\.json$/i.test(e.name)))
+            .map(e=>({name:String(e.name),url:'nightstorm/update/'+encodeURIComponent(e.name),rawUrl:e.download_url||''}));
+        }
+      }
+    }catch{}
+  }
+  return files.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'}));
+}
+
+async function fetchTextFallback(entry){
+  const urls=[entry.url];
+  if(entry.rawUrl)urls.push(entry.rawUrl);
+  for(const u of urls){
+    try{
+      const r=await fetch(u,{cache:'no-store'});
+      if(r.ok)return await r.text();
+    }catch{}
+  }
+  throw new Error('FETCH FAILED');
+}
+
+async function applyUpdates(html){
+  setStatus('CHECKING /nightstorm/update...');
+  const files=await listUpdateFiles();
+  if(!files.length)return{html,applied:0};
+  const patches=[];
+  for(const f of files){
+    try{
+      const txt=await fetchTextFallback(f);
+      const j=JSON.parse(txt);
+      if(j&&Array.isArray(j.ops))patches.push({name:f.name,data:j});
+    }catch{}
+  }
+  let cur=html,applied=0;
+  const have=new Set();
+  for(const p of patches){
+    const req=Array.isArray(p.data.requires)?p.data.requires:[];
+    if(req.some(r=>!have.has(String(r))&&!have.has(+r)))continue;
+    try{
+      cur=applyPatch(cur,p.data).html;
+      const num=/\d+/.exec(p.name);
+      if(num)have.add(+num[0]);
+      have.add(p.name);
+      applied++;
+    }catch{}
+  }
+  return{html:cur,applied};
+}
+
+launchBtn.onclick=async()=>{
+  const entry=onlineEntries[Number(sourceSelect.value)];
+  if(!entry){setStatus('SELECT A VALID SOURCE','err');return}
+  launchBtn.disabled=true;
+  try{
+    setStatus('LOADING '+entry.name+'...');
+    let html=await fetchTextFallback(entry);
+    if(!isHtml(html))throw new Error('NOT HTML');
+    if(entry.isDefault){
+      const res=await applyUpdates(html);
+      html=res.html;
+      setStatus(res.applied?('APPLIED '+res.applied+' PATCH(ES)'):'LAUNCHING DEFAULT','ok');
+    }
+    const rootBase=new URL('./',location.href).href;
+    launchDocument(html,rootBase);
+  }catch(e){
+    setStatus('LAUNCH FAILED: '+(e&&e.message||e),'err');
+  }finally{
+    launchBtn.disabled=false;
+  }
+};
+
+refreshBtn.onclick=listOnlineSources;
+
+uploadBtn.onclick=()=>{
+  fileInput.value='';
+  fileInput.click();
+};
+
+fileInput.onchange=async e=>{
+  const f=e.target.files&&e.target.files[0];
+  if(!f)return;
+  if(f.name!=='browser'){
+    setStatus('INVALID FILE: MUST BE NAMED "browser" (NO EXT)','err');
+    return;
+  }
+  try{
+    const txt=await f.text();
+    if(!isHtml(txt)){
+      setStatus('INVALID HTML DOCUMENT','err');
+      return;
+    }
+    setStatus('LAUNCHING LOCAL browser...','ok');
+    launchDocument(txt,new URL('./',location.href).href);
+  }catch{
+    setStatus('UNABLE TO READ FILE','err');
+  }
+};
+
+customToggle.onclick=()=>{
+  const open=customDrawer.classList.toggle('open');
+  customToggle.setAttribute('aria-expanded',String(open));
+  customToggle.textContent=open?'CUSTOM ▴':'CUSTOM ▾';
+};
+
+function validateCustomUrl(raw){
+  let u;
+  try{u=new URL(raw.trim())}catch{return null}
+  if(!/^https?:$/.test(u.protocol))return null;
+  if(u.username||u.password)return null;
+  if(!/^2077\.cloud\.[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(u.hostname))return null;
+  return u;
+}
+
+urlLaunchBtn.onclick=async()=>{
+  const u=validateCustomUrl(urlInput.value);
+  if(!u){
+    setStatus('INVALID URL: MUST USE https://2077.cloud.<domain>','err');
+    return;
+  }
+  urlLaunchBtn.disabled=true;
+  try{
+    setStatus('FETCHING '+u.hostname+'...');
+    const r=await fetch(u.href,{cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const txt=await r.text();
+    if(!isHtml(txt))throw new Error('NO HTML AT URL');
+    launchDocument(txt,u.href);
+  }catch(e){
+    setStatus('URL LOAD FAILED: '+(e&&e.message||e),'err');
+  }finally{
+    urlLaunchBtn.disabled=false;
+  }
+};
+
+urlInput.addEventListener('keydown',e=>{
+  if(e.key==='Enter')urlLaunchBtn.click();
+});
+
+listOnlineSources();
+})();
+</script>
+</body>
+</html>
