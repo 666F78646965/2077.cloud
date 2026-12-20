@@ -25,7 +25,7 @@
   Options :  ?raw  launch the game without any patch      ?hold  stop on the fusion screen      ?nocache  ignore the cached build
              ?blob  run the sealed file as a blob page instead of document.write (fallback)
 -->
-<html lang="en">
+<html lang="codemichet">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
