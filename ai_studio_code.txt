@@ -1,0 +1,16 @@
+{
+  "format": "hexagon-patch/1",
+  "title": "Center window and player icons",
+  "ops": [
+    {
+      "op": "replace",
+      "find": ".win header button{width:36px;height:34px;clip-path:none;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}",
+      "with": ".win header button{width:36px;height:34px;padding:0;display:grid;place-items:center;clip-path:none;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}"
+    },
+    {
+      "op": "replace",
+      "find": ".ctl button{--cut:8px;flex:none;width:42px;height:34px}",
+      "with": ".ctl button{--cut:8px;flex:none;width:42px;height:34px;padding:0;display:grid;place-items:center}"
+    }
+  ]
+}
