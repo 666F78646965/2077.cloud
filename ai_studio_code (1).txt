@@ -1,0 +1,36 @@
+{
+  "format": "hexagon-patch/1",
+  "title": "Add Games 6th menu category from ---GAMES--- in cloud.menu",
+  "ops": [
+    {
+      "op": "insert_after",
+      "find": "const openIcon='<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M9.5 6H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-2.5\"/><path d=\"M13 5h6v6M19 5l-8 8\"/></svg>';",
+      "text": "\nconst gameIcon='<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6.5 9.5h11a3.5 3.5 0 0 1 3.4 4.3l-.9 3.6a2.3 2.3 0 0 1-3.9 1.1l-1.9-1.9a1.8 1.8 0 0 0-1.3-.5h-1.8a1.8 1.8 0 0 0-1.3.5l-1.9 1.9a2.3 2.3 0 0 1-3.9-1.1l-.9-3.6a3.5 3.5 0 0 1 3.4-4.3z\"/><path d=\"M8.5 12v3M7 13.5h3\"/><circle cx=\"15.5\" cy=\"12.5\" r=\".6\" fill=\"currentColor\" stroke=\"none\"/><circle cx=\"17.2\" cy=\"14\" r=\".6\" fill=\"currentColor\" stroke=\"none\"/></svg>';"
+    },
+    {
+      "op": "replace",
+      "find": "const cloudMenu=views.map(()=>({title:'🔒',urls:subs.map(()=>({name:'🔒',content:'',star:false}))}));",
+      "with": "const gamesMenu={title:'🔒',urls:subs.map(()=>({name:'🔒',content:'',star:false}))};\nconst cloudMenu=views.map(()=>({title:'🔒',urls:subs.map(()=>({name:'🔒',content:'',star:false}))})).concat(gamesMenu);"
+    },
+    {
+      "op": "replace",
+      "find": "function parseMenu(text){\n  let k=-1,slot=0;\n  for(const raw of text.replace(/^\\uFEFF/,'').split(/\\r?\\n/)){\n    const line=raw.trim(),star=/^L\\*\\//i.test(line),tag=star?'L/':line.slice(0,2).toUpperCase(),value=line.slice(star?3:2).trim();\n    if(tag==='M/'){k++;slot=0;if(k<views.length)cloudMenu[k].title=value||'🔒'}\n    else if(tag==='L/'&&k>=0&&k<views.length&&slot<subs.length){\n      const legacy=safeUrl(value),cut=legacy?-1:value.indexOf('/');\n      cloudMenu[k].urls[slot++]={name:legacy?'':(cut<0?value:value.slice(0,cut)).trim(),content:legacy?value:cut<0?'':value.slice(cut+1).trim(),star};\n    }\n  }\n}",
+      "with": "function parseMenu(text){\n  let k=-1,slot=0,inGames=false;\n  for(const raw of text.replace(/^\\uFEFF/,'').split(/\\r?\\n/)){\n    const line=raw.trim();\n    if(/^---GAMES---$/i.test(line)){inGames=true;k=views.length;slot=0;gamesMenu.title='🔒';gamesMenu.urls=subs.map(()=>({name:'🔒',content:'',star:false}));continue}\n    const star=/^L\\*\\//i.test(line),tag=star?'L/':line.slice(0,2).toUpperCase(),value=line.slice(star?3:2).trim();\n    if(tag==='M/'){if(inGames){gamesMenu.title=value||'🔒';slot=0}else{k++;slot=0;if(k<views.length)cloudMenu[k].title=value||'🔒'}}\n    else if(tag==='L/'&&k>=0){\n      const legacy=safeUrl(value),cut=legacy?-1:value.indexOf('/');\n      const entry={name:legacy?'':(cut<0?value:value.slice(0,cut)).trim(),content:legacy?value:cut<0?'':value.slice(cut+1).trim(),star};\n      if(inGames){if(slot<gamesMenu.urls.length)gamesMenu.urls[slot]=entry;else gamesMenu.urls.push(entry);slot++}\n      else if(k<views.length&&slot<subs.length)cloudMenu[k].urls[slot++]=entry;\n    }\n  }\n}"
+    },
+    {
+      "op": "replace",
+      "find": "function dress(){\n  panel.querySelectorAll('.g').forEach((g,k)=>{\n    const {title,urls}=cloudMenu[k],head=g.querySelector('.m'),face=head.firstChild;\n    if(isLocked(title))face.innerHTML=lock;\n    else face.textContent=title;\n    head.setAttribute('aria-label',isLocked(title)?'Locked':title);\n    g.querySelectorAll('.s button').forEach((b,i)=>{\n      const slot=urls[i],name=slot.name,item=resolve(slot.content,slot.star&&HOLD.includes(subs[i]));\n      b._item=item;\n      if(padlock(name)||!name&&!item)b.innerHTML=lock;\n      else if(!name)b.innerHTML='';\n      else{\n        b.innerHTML='<span class=\"lb\"></span>';\n        b.firstChild.textContent=item?name:name+' 🚫';\n      }\n      b.setAttribute('aria-label',name&&!padlock(name)?name:item?item.title:'Locked');\n    });\n  });\n}",
+      "with": "function bindGameBtn(b,i){\n  b.dataset.g='1';\n  b.style.setProperty('--i',i);\n  b.onclick=()=>{\n    beep(780);\n    if(!b._item)return;\n    const id=views.length+'.'+i;\n    if(b._item.kind==='external'){ask(b._item.url);return}\n    const on=!held.has(b);\n    if(on){held.add(b);mark();openApp(b._item,b,id)}\n    else{held.delete(b);mark();if(wins.has(id))closeWin(wins.get(id),true)}\n  };\n}\nfunction dress(){\n  panel.querySelectorAll('.g').forEach((g,k)=>{\n    const isGames=k===views.length,{title,urls}=cloudMenu[k],head=g.querySelector('.m'),face=head.firstChild,grid=g.querySelector('.s>div');\n    if(isLocked(title))face.innerHTML=isGames?gameIcon:lock;\n    else face.textContent=title;\n    head.setAttribute('aria-label',isLocked(title)?(isGames?'Games':'Locked'):title);\n    if(isGames){\n      while(grid.children.length<urls.length){\n        const b=document.createElement('button');\n        bindGameBtn(b,grid.children.length);\n        grid.append(b);\n      }\n    }\n    g.querySelectorAll('.s button').forEach((b,i)=>{\n      const slot=urls[i]||{name:'🔒',content:'',star:false},name=slot.name,item=resolve(slot.content,isGames?slot.star:slot.star&&HOLD.includes(subs[i]));\n      b._item=item;\n      if(padlock(name)||!name&&!item)b.innerHTML=lock;\n      else if(!name)b.innerHTML='';\n      else{\n        b.innerHTML='<span class=\"lb\"></span>';\n        b.firstChild.textContent=item?name:name+' 🚫';\n      }\n      b.setAttribute('aria-label',name&&!padlock(name)?name:item?item.title:'Locked');\n    });\n  });\n}"
+    },
+    {
+      "op": "insert_after",
+      "find": "    if(!b._item)return;\n    if(b._item.kind==='external')ask(b._item.url);\n    else openApp(b._item,b,id);\n  });\n});",
+      "text": "\n(()=>{\n  const g=document.createElement('div');\n  g.className='g';\n  g.innerHTML=`<button class=\"m\" aria-expanded=\"false\"><span></span></button><div class=\"s\"><div>${subs.map((_,i)=>`<button style=\"--i:${i}\"></button>`).join('')}</div></div>`;\n  panel.append(g);\n  const main=g.firstChild;\n  main.onclick=()=>{\n    beep(440);\n    const open=!g.classList.contains('open');\n    panel.querySelectorAll('.g').forEach(e=>{e.classList.remove('open');e.firstChild.setAttribute('aria-expanded','false')});\n    g.classList.toggle('open',open);\n    main.setAttribute('aria-expanded',open);\n    if(open)setTimeout(()=>g.scrollIntoView({block:'nearest',behavior:'smooth'}),600);\n  };\n  g.querySelectorAll('.s button').forEach((b,i)=>bindGameBtn(b,i));\n})();"
+    },
+    {
+      "op": "replace",
+      "find": "  if(!silent&&r.btn){\n    held.delete(r.btn);\n    sync();\n  }",
+      "with": "  if(!silent&&r.btn){\n    held.delete(r.btn);\n    if(r.btn.dataset.g)mark();else sync();\n  }"
+    }
+  ]
+}
