@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Nightstorm Waves</title>
+<title>Nightstorm Browser</title>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -98,7 +98,7 @@ input[type=range]::-moz-range-thumb{width:10px;height:10px;border:0;border-radiu
 </style>
 </head>
 <body>
-<h1>NIGHTSTORM<small>waves</small></h1>
+<h1>NIGHTSTORM<small>browser</small></h1>
 <nav aria-label="Cloud views"></nav>
 <dialog aria-label="Open external site"><h2>Open external site?</h2><p></p><div><button class="stay">Cancel</button><button class="go">Open</button></div></dialog>
 <div class="desk"></div>
