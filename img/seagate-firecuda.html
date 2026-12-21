@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Seagate FireCuda 520 Cyberpunk 2077 - Three.js</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0b0c10;
+      color: #fcee09;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      overflow: hidden;
+    }
+    #ui {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      z-index: 10;
+      background: rgba(15, 17, 23, 0.85);
+      border: 1px solid #fcee09;
+      padding: 14px 18px;
+      border-radius: 4px;
+      max-width: 300px;
+      box-shadow: 0 0 15px rgba(252, 238, 9, 0.2);
+    }
+    h1 {
+      font-size: 15px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+    p {
+      font-size: 12px;
+      color: #b0b8c4;
+      margin-bottom: 12px;
+    }
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    label {
+      font-size: 12px;
+      color: #00f0ff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    select, button {
+      background: #161922;
+      color: #fcee09;
+      border: 1px solid #fcee09;
+      padding: 5px 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #fcee09;
+      color: #0b0c10;
+      font-weight: bold;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com",
+        "three/addons/": "https://unpkg.com"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="ui">
+    <h1>FireCuda 520 Cyberpunk</h1>
+    <p>Édition Limitée 2077 • Clic gauche : pivoter • Molette : zoom</p>
+    <div class="controls">
+      <label>
+        Mode RGB :
+        <select id="rgbMode">
+          <option value="cyber">Cyberpunk (Cyan / Magenta)</option>
+          <option value="rainbow">Arc-en-ciel</option>
+          <option value="yellow">Jaune Night City</option>
+        </select>
+      </label>
+      <button id="toggleSpin">Pause / Lecture rotation</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b0c10);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(5.5, 4.2, 6.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.2;
+    document.body.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    // Éclairage studio
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+    scene.add(ambientLight);
+
+    const dirLight1 = new THREE.DirectionalLight(0xffffff, 2.2);
+    dirLight1.position.set(5, 8, 5);
+    scene.add(dirLight1);
+
+    const dirLight2 = new THREE.DirectionalLight(0x00f0ff, 1.0);
+    dirLight2.position.set(-5, -3, -5);
+    scene.add(dirLight2);
+
+    // Groupe principal du SSD (dimensions proportionnelles au format M.2 2280)
+    const ssdGroup = new THREE.Group();
+    scene.add(ssdGroup);
+
+    // 1. PCB Noir M.2 2280 (8.0 x 0.08 x 2.2)
+    const pcbGeo = new THREE.BoxGeometry(8.0, 0.08, 2.2);
+    const pcbMat = new THREE.MeshStandardMaterial({ color: 0x121316, roughness: 0.4, metalness: 0.3 });
+    const pcb = new THREE.Mesh(pcbGeo, pcbMat);
+    ssdGroup.add(pcb);
+
+    // Connecteur M-Key doré à gauche
+    const pinGeo = new THREE.BoxGeometry(0.35, 0.09, 1.8);
+    const pinMat = new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.25, metalness: 0.9 });
+    const pins = new THREE.Mesh(pinGeo, pinMat);
+    pins.position.set(-4.05, 0, 0);
+    ssdGroup.add(pins);
+
+    // 2. Dissipateur thermique jaune Cyberpunk
+    const yellowMat = new THREE.MeshStandardMaterial({
+      color: 0xfcee09,
+      roughness: 0.32,
+      metalness: 0.25
+    });
+    const darkMetalMat = new THREE.MeshStandardMaterial({
+      color: 0x1a1c20,
+      roughness: 0.5,
+      metalness: 0.7
+    });
+
+    // Base inférieure du dissipateur
+    const baseHeatsink = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.25, 2.26), darkMetalMat);
+    baseHeatsink.position.set(0.15, -0.15, 0);
+    ssdGroup.add(baseHeatsink);
+
+    // Corps principal jaune avec ailettes
+    const mainBody = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.75, 2.26), yellowMat);
+    mainBody.position.set(0.15, 0.42, 0);
+    ssdGroup.add(mainBody);
+
+    // Ailettes supérieures usinées
+    for (let i = -3.1; i <= 3.3; i += 0.32) {
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.35, 2.28), yellowMat);
+      fin.position.set(i, 0.92, 0);
+      ssdGroup.add(fin);
+    }
+
+    // Plaque supérieure noire avec marquage style Cyberpunk
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#141518';
+    ctx.fillRect(0, 0, 1024, 256);
+    ctx.strokeStyle = '#fcee09';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(10, 10, 1004, 236);
+    ctx.fillStyle = '#fcee09';
+    ctx.font = 'bold 54px sans-serif';
+    ctx.fillText('SEAGATE  //  FIRECUDA 520', 45, 110);
+    ctx.fillStyle = '#00f0ff';
+    ctx.font = 'bold 38px monospace';
+    ctx.fillText('CYBERPUNK 2077 LIMITED EDITION [2077]', 45, 185);
+
+    const labelTexture = new THREE.CanvasTexture(canvas);
+    const labelMat = new THREE.MeshStandardMaterial({ map: labelTexture, roughness: 0.35 });
+    const topPlate = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.08, 1.5), labelMat);
+    topPlate.position.set(0.15, 1.12, 0);
+    ssdGroup.add(topPlate);
+
+    // 3. Diffuseur RGB latéral lumineux
+    const rgbMat = new THREE.MeshStandardMaterial({
+      color: 0x00f0ff,
+      emissive: 0x00f0ff,
+      emissiveIntensity: 2.2,
+      roughness: 0.2
+    });
+    const rgbStripFront = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.14, 0.08), rgbMat);
+    rgbStripFront.position.set(0.15, 0.52, 1.14);
+    ssdGroup.add(rgbStripFront);
+
+    const rgbStripBack = rgbStripFront.clone();
+    rgbStripBack.position.z = -1.14;
+    ssdGroup.add(rgbStripBack);
+
+    // Grille de sol discrète
+    const grid = new THREE.GridHelper(16, 16, 0xfcee09, 0x1e222d);
+    grid.position.y = -1.4;
+    scene.add(grid);
+
+    // Gestion UI & Animation
+    let autoSpin = true;
+    const rgbSelect = document.getElementById('rgbMode');
+    document.getElementById('toggleSpin').addEventListener('click', () => {
+      autoSpin = !autoSpin;
+    });
+
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      if (autoSpin) {
+        ssdGroup.rotation.y = t * 0.45;
+      }
+
+      const mode = rgbSelect.value;
+      if (mode === 'rainbow') {
+        const hue = (t * 0.25) % 1;
+        rgbMat.color.setHSL(hue, 1, 0.5);
+        rgbMat.emissive.setHSL(hue, 1, 0.5);
+      } else if (mode === 'cyber') {
+        const mix = (Math.sin(t * 2.5) + 1) * 0.5;
+        rgbMat.color.setRGB(mix, 1 - mix * 0.85, 1);
+        rgbMat.emissive.setRGB(mix, 1 - mix * 0.85, 1);
+      } else {
+        rgbMat.color.setHex(0xfcee09);
+        rgbMat.emissive.setHex(0xfcee09);
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    animate();
+  </script>
+</body>
+</html>
