@@ -1,0 +1,48 @@
+{
+  "format": "hexagon-patch/1",
+  "title": "Top inventory 3-line scrollable bar with bottom fade and 6-star Gemini wanted level (Alert solid, Caution/shot blink, 2 shots trigger 30s Caution)",
+  "requires": [
+    2,
+    5,
+    6,
+    7,
+    22,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34
+  ],
+  "ops": [
+    {
+      "op": "append_head",
+      "text": "<style id=\"p35css\">\n#p35inv{position:fixed;left:16px;right:16px;top:16px;z-index:2;color:#8ff;font-size:12px;line-height:1.6em;letter-spacing:.15em;max-height:4.8em;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:none;pointer-events:none;text-shadow:0 0 8px #0ff}\n#p35inv::-webkit-scrollbar{display:none}\n#p35inv>span{display:inline-block}\n#p35inv.p35scr{pointer-events:auto}\n#p35inv.p35fade{-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 62%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0%,#000 62%,transparent 100%)}\n#p35inv.p35fadeTop{-webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 22%,#000 100%);mask-image:linear-gradient(to bottom,transparent 0%,#000 22%,#000 100%)}\n#p35inv.p35fade.p35fadeTop{-webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 22%,#000 62%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0%,#000 22%,#000 62%,transparent 100%)}\n#p35wl{position:fixed;top:calc(16px + 4.8em + 6px);right:16px;z-index:2;pointer-events:none;user-select:none;display:flex;gap:4px;align-items:center;font-size:20px;line-height:1;font-family:ui-sans-serif,system-ui,-apple-system,\"Segoe UI Symbol\",\"Apple Symbols\",sans-serif;letter-spacing:0}\nbody.ph #p35wl{display:none!important}\n#p35wl .st{display:inline-block;color:rgba(136,255,255,.32);text-shadow:0 0 6px rgba(0,224,255,.25)}\n#p35wl .st.on{color:#8ff;text-shadow:0 0 10px rgba(0,255,255,.95),0 0 18px rgba(0,180,255,.65)}\n#p35wl .st.al{color:#ff4558;text-shadow:0 0 10px rgba(255,48,64,.95),0 0 18px rgba(255,48,64,.6)}\n#p35wl .st.ca{color:#ffd447;text-shadow:0 0 10px rgba(255,208,48,.95),0 0 18px rgba(255,168,0,.6)}\n</style><script id=\"p35\">\n(function() {\n  'use strict';\n  const STAR_FULL = '✦';\n  const STAR_HOLLOW = '✧';\n  const P35 = window.P35 = {\n    inv: null,\n    wl: null,\n    stars: [],\n    shots: 0,\n    shotT: 0,\n    blinkT: 0,\n    _lastSig: '',\n    _resizeBound: 0\n  };\n\n  P35.attachInv = function(el) {\n    if (!el || P35.inv === el) return;\n    P35.inv = el;\n    el.id = 'p35inv';\n    el.style.cssText = '';\n    el.addEventListener('scroll', () => P35.syncInv(), { passive: true });\n    el.addEventListener('wheel', e => {\n      if (el.scrollHeight > el.clientHeight + 2) e.stopPropagation();\n    }, { passive: true });\n    el.addEventListener('touchmove', e => {\n      if (el.scrollHeight > el.clientHeight + 2) e.stopPropagation();\n    }, { passive: true });\n    el.addEventListener('mousedown', e => {\n      if (el.scrollHeight > el.clientHeight + 2) e.stopPropagation();\n    });\n    if (!P35._resizeBound) {\n      P35._resizeBound = 1;\n      addEventListener('resize', () => P35.syncInv(), { passive: true });\n    }\n    P35.syncInv();\n  };\n\n  P35.syncInv = function() {\n    const el = P35.inv;\n    if (!el) return;\n    const over = el.scrollHeight > el.clientHeight + 2;\n    const atTop = el.scrollTop <= 2;\n    const atBot = el.scrollTop + el.clientHeight >= el.scrollHeight - 2;\n    el.classList.toggle('p35scr', over);\n    el.classList.toggle('p35fade', over && !atBot);\n    el.classList.toggle('p35fadeTop', over && !atTop);\n  };\n\n  P35.ensureWanted = function() {\n    if (P35.wl) return P35.wl;\n    if (!document.body) return null;\n    const d = document.createElement('div');\n    d.id = 'p35wl';\n    d.setAttribute('aria-label', 'Wanted level');\n    P35.stars = [];\n    for (let i = 0; i < 6; i++) {\n      const s = document.createElement('span');\n      s.className = 'st';\n      s.textContent = STAR_HOLLOW;\n      d.appendChild(s);\n      P35.stars.push(s);\n    }\n    document.body.appendChild(d);\n    P35.wl = d;\n    return d;\n  };\n\n  P35.onShot = function() {\n    const alm = (typeof ALM !== 'undefined') ? ALM : 0;\n    if (alm === 1) return;\n    if (alm === 2) {\n      P35.shots = 2;\n      P35.shotT = 30;\n      P35.syncWanted();\n      return;\n    }\n    if (P35.shotT > 0 && P35.shots >= 1) {\n      P35.shots = 2;\n      P35.shotT = 30;\n      if (typeof testCaution === 'function') {\n        try { testCaution(true); } catch (e) {}\n      }\n    } else {\n      P35.shots = 1;\n      P35.shotT = 15;\n    }\n    P35.blinkT = 0;\n    P35.syncWanted();\n  };\n\n  P35.syncWanted = function() {\n    const wl = P35.ensureWanted();\n    if (!wl) return;\n    const alm = (typeof ALM !== 'undefined') ? ALM : 0;\n    const blinkOn = Math.floor(P35.blinkT / 0.35) % 2 === 0;\n    let mode = 'off';\n    let lit = 0;\n    let count = 0;\n    if (alm === 1) {\n      mode = 'al';\n      count = 1;\n      lit = 1;\n    } else if (alm === 2) {\n      mode = 'ca';\n      count = 1;\n      lit = blinkOn ? 1 : 0;\n    } else if (P35.shotT > 0) {\n      mode = P35.shots >= 2 ? 'ca' : 'on';\n      count = 1;\n      lit = blinkOn ? 1 : 0;\n    }\n    const sig = mode + ':' + count + ':' + lit;\n    if (sig === P35._lastSig) return;\n    P35._lastSig = sig;\n    for (let i = 0; i < 6; i++) {\n      const s = P35.stars[i];\n      const on = i < count && lit === 1;\n      s.textContent = on ? STAR_FULL : STAR_HOLLOW;\n      s.className = on ? ('st ' + mode) : 'st';\n    }\n  };\n\n  P35.tick = function(dt) {\n    if (P35.shotT > 0) {\n      P35.shotT = Math.max(0, P35.shotT - dt);\n      if (P35.shotT === 0) P35.shots = 0;\n    }\n    P35.blinkT += dt;\n    P35.syncWanted();\n  };\n})();\n</script>"
+    },
+    {
+      "op": "replace",
+      "find": "const invEl=document.createElement('div');invEl.style.cssText='position:fixed;left:16px;top:16px;z-index:2;color:#8ff;font-size:12px;letter-spacing:.15em;pointer-events:none;text-shadow:0 0 8px #0ff';document.body.appendChild(invEl);",
+      "with": "const invEl=document.createElement('div');invEl.id='p35inv';document.body.appendChild(invEl);if(window.P35)window.P35.attachInv(invEl);",
+      "count": 1
+    },
+    {
+      "op": "replace",
+      "find": "if(window.S29)S29.invItems()}",
+      "with": "if(window.S29)S29.invItems();if(window.P35)window.P35.syncInv()}",
+      "count": 1
+    },
+    {
+      "op": "replace",
+      "find": "if(window.HIT)HIT.fire(this);",
+      "with": "if(window.HIT)HIT.fire(this);if(window.P35)window.P35.onShot();",
+      "count": 1
+    },
+    {
+      "op": "replace",
+      "find": "if(window.P34)window.P34.tick(dt);",
+      "with": "if(window.P34)window.P34.tick(dt);if(window.P35)window.P35.tick(dt);",
+      "count": 1
+    }
+  ]
+}
