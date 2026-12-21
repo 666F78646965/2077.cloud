@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FireCuda 520 Cyberpunk 2077 - Vue Éclatée 3D</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0b0c10; color: #fcee09; font-family: sans-serif; overflow: hidden; }
+    #ui {
+      position: absolute; top: 14px; left: 14px; z-index: 10;
+      background: rgba(15, 17, 23, 0.9); border: 1px solid #fcee09;
+      padding: 12px 15px; border-radius: 4px; width: 295px;
+    }
+    h1 { font-size: 14px; text-transform: uppercase; margin-bottom: 4px; }
+    p { font-size: 11px; color: #b0b8c4; margin-bottom: 10px; }
+    .controls { display: flex; flex-direction: column; gap: 8px; }
+    label { font-size: 12px; color: #00f0ff; display: flex; justify-content: space-between; align-items: center; }
+    input[type="range"] { accent-color: #fcee09; width: 125px; cursor: pointer; }
+    select, button {
+      background: #161922; color: #fcee09; border: 1px solid #fcee09;
+      padding: 6px 8px; font-size: 12px; cursor: pointer;
+    }
+    button:hover { background: #fcee09; color: #0b0c10; font-weight: bold; }
+    #toggleExplode { border-color: #ff0055; color: #ff0055; font-weight: bold; }
+    #toggleExplode:hover { background: #ff0055; color: #fff; }
+    .row { display: flex; gap: 6px; }
+    .row button { flex: 1; border-color: #00f0ff; color: #00f0ff; }
+    .row button:hover { background: #00f0ff; color: #0b0c10; }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://jsdelivr.net",
+        "three/addons/": "https://jsdelivr.net"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="ui">
+    <h1>FireCuda 520 Cyberpunk</h1>
+    <p>Clic gauche : pivoter • Molette : zoom</p>
+    <div class="controls">
+      <button id="toggleExplode">Vue Éclatée (Ouvrir / Fermer)</button>
+      <label>Écartement : <input type="range" id="explodeSlider" min="0" max="1" step="0.01" value="0" /></label>
+      <label>Mode RGB :
+        <select id="rgbMode">
+          <option value="cyber">Cyberpunk (Cyan / Magenta)</option>
+          <option value="rainbow">Arc-en-ciel</option>
+          <option value="yellow">Jaune Night City</option>
+        </select>
+      </label>
+      <button id="toggleSpin">Pause / Lecture rotation</button>
+      <div class="row">
+        <button id="exportGlb">Exporter .GLB</button>
+        <button id="exportGltf">Exporter .GLTF</button>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
