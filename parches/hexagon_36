@@ -1,0 +1,73 @@
+{
+  "format": "hexagon-patch/1",
+  "title": "save.mp3 for XXL and extinguishers, readable Matrix confirmation, vertical 23.4deg tilted XXL, dynamic cyan wanted stars, RIA pause mute, HUD lightning shock surge, speed-reactive wide-angle FOV",
+  "requires": [
+    2,
+    5,
+    6,
+    7,
+    22,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35
+  ],
+  "ops": [
+    {
+      "op": "append_head",
+      "text": "<style id=\"p36css\">\n#p36fx{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;mix-blend-mode:screen;background:radial-gradient(ellipse at center,rgba(255,255,255,.88),rgba(136,255,255,.58) 55%,rgba(255,255,255,.95))}\n#p35inv{left:max(16px,env(safe-area-inset-left))!important;right:max(16px,env(safe-area-inset-right))!important;top:max(16px,env(safe-area-inset-top))!important}\n#p35wl{z-index:3!important;right:max(16px,env(safe-area-inset-right))!important;top:max(16px,env(safe-area-inset-top))}\n#p35wl .st.on,#p35wl .st.al,#p35wl .st.ca{color:#8ff!important;text-shadow:0 0 10px rgba(0,255,255,.95),0 0 18px rgba(0,200,255,.55)!important}\n@media (max-width:700px){#p35wl{font-size:17px!important;gap:3px!important}}\n</style><script id=\"p36\">\n(function() {\n  'use strict';\n  const FOV_BASE = 50;\n  const FOV_FULL = 75;\n  const RUN_SPEED = 6.5;\n\n  const P36 = window.P36 = {\n    started: 0,\n    introT: 0,\n    fovK: 1,\n    lastX: null,\n    lastZ: null,\n    shockT: 0,\n    shockDur: 0.42,\n    lastQk: 0,\n    fxEl: null,\n    _dirtyFx: 0\n  };\n\n  function ensureFx() {\n    if (P36.fxEl) return P36.fxEl;\n    if (!document.body) return null;\n    const d = document.createElement('div');\n    d.id = 'p36fx';\n    document.body.appendChild(d);\n    P36.fxEl = d;\n    return d;\n  }\n\n  P36.startGame = function() {\n    if (P36.started) return;\n    P36.started = 1;\n    P36.introT = 0;\n    P36.fovK = 1;\n    if (typeof P !== 'undefined' && P) {\n      P36.lastX = P.x;\n      P36.lastZ = P.z;\n    }\n  };\n\n  P36.flashShock = function(dur) {\n    const d = Math.max(0.24, Math.min(1.5, dur || 0.42));\n    P36.shockDur = d;\n    P36.shockT = d;\n    P36._dirtyFx = 1;\n    ensureFx();\n  };\n  P36.hitFlash = P36.flashShock;\n\n  function applyFxWave(wave) {\n    const fx = ensureFx();\n    if (fx) fx.style.opacity = wave > 0.004 ? (0.56 * wave).toFixed(3) : '0';\n    const hudBright = wave > 0.004 ? ('brightness(' + (1 + 1.4 * wave).toFixed(3) + ')') : '';\n    const cvBright = wave > 0.004 ? ('brightness(' + (1 + 0.55 * wave).toFixed(3) + ')') : '';\n    const inv = document.getElementById('p35inv');\n    const wl = document.getElementById('p35wl');\n    const alrt = document.getElementById('alrt');\n    if (inv) inv.style.filter = hudBright;\n    if (wl) wl.style.filter = hudBright;\n    if (alrt) alrt.style.filter = hudBright;\n    if (typeof ren !== 'undefined' && ren && ren.domElement) {\n      ren.domElement.style.filter = cvBright;\n    }\n  }\n\n  function syncWantedPos() {\n    const wl = document.getElementById('p35wl');\n    const inv = document.getElementById('p35inv');\n    if (!wl) return;\n    if (!inv || !inv.children || inv.children.length === 0) {\n      wl.style.top = 'max(16px,env(safe-area-inset-top))';\n      return;\n    }\n    const r = inv.getBoundingClientRect ? inv.getBoundingClientRect() : null;\n    const h = r ? r.height : (inv.offsetHeight || 0);\n    if (h <= 4) {\n      wl.style.top = 'max(16px,env(safe-area-inset-top))';\n      return;\n    }\n    const baseTop = r ? Math.max(16, r.top) : 16;\n    const over = inv.scrollHeight > inv.clientHeight + 2;\n    // With 1 or 2 lines sit snugly right under; with 3+ lines sit right at/under the faded non-clickable bottom line\n    const nextTop = Math.round(baseTop + h + (over ? -10 : 4));\n    wl.style.top = nextTop + 'px';\n  }\n\n  P36.tick = function(dt) {\n    // 1. Keep wanted stars tightly positioned below actual inventory line count (0/1/2/3+)\n    syncWantedPos();\n\n    // 2. Detect screen shake spikes (alert freeze, 0.6s shock, drawer expulsion, fall bounce, etc.)\n    const qk = (typeof QK !== 'undefined' && QK && QK.t) ? QK.t : 0;\n    if (qk > P36.lastQk + 0.08 && qk >= 0.16) {\n      P36.flashShock(Math.max(0.42, qk * 1.45));\n    }\n    P36.lastQk = qk;\n\n    // 3. Drive 3-wave lightning brightness surge on HUD + canvas\n    if (P36.shockT > 0) {\n      P36.shockT = Math.max(0, P36.shockT - dt);\n      const u = 1 - P36.shockT / Math.max(P36.shockDur, 0.01);\n      const env = Math.max(0, 1 - u);\n      const wave = Math.pow(Math.max(0, Math.sin(u * Math.PI * 6)), 1.55) * env;\n      applyFxWave(wave);\n    } else if (P36._dirtyFx) {\n      P36._dirtyFx = 0;\n      applyFxWave(0);\n    }\n\n    // 4. Dynamic wide-angle FOV: 100% (75) at spawn -> 50% (62.5) during 1st second after first click -> 50%..100% by speed\n    const blocked = (window.GM && GM.on) || (window.PH && PH.on);\n    if (blocked || typeof cam === 'undefined' || !cam) return;\n    if (!P36.started) {\n      if (typeof go !== 'undefined' && go) P36.startGame();\n      else return;\n    }\n\n    let spd = 0;\n    if (typeof P !== 'undefined' && P) {\n      if (P36.lastX !== null && P36.lastZ !== null) {\n        spd = Math.hypot(P.x - P36.lastX, P.z - P36.lastZ) / Math.max(dt, 0.001);\n      }\n      P36.lastX = P.x;\n      P36.lastZ = P.z;\n    }\n    const moveRatio = Math.max(0, Math.min(1, spd / RUN_SPEED));\n    const speedK = 0.5 + 0.5 * moveRatio;\n\n    if (P36.introT < 1.0) {\n      P36.introT = Math.min(1.0, P36.introT + dt);\n      const u = P36.introT;\n      const e = u * u * (3 - 2 * u);\n      const introK = 1.0 - 0.5 * e;\n      P36.fovK = Math.max(introK, speedK * e + introK * (1 - e));\n    } else {\n      P36.fovK += (speedK - P36.fovK) * Math.min(1, dt * 6.5);\n    }\n\n    const baseFov = FOV_BASE + (FOV_FULL - FOV_BASE) * P36.fovK;\n    if (window.WPX && WPX.ST) {\n      WPX.ST.f0 = baseFov;\n      const hasW = !!(WPX.id && WPX.id());\n      if (!hasW && Math.abs(cam.fov - baseFov) > 0.03) {\n        cam.fov = baseFov;\n        cam.updateProjectionMatrix();\n      }\n    } else if (Math.abs(cam.fov - baseFov) > 0.03) {\n      cam.fov = baseFov;\n      cam.updateProjectionMatrix();\n    }\n  };\n})();\n</script>"
+    },
+    {
+      "op": "replace",
+      "find": "if (typeof sfxFile === 'function') { try { sfxFile('grow.mp3'); } catch (e) {} }",
+      "with": "if (typeof sfxFile === 'function') { try { sfxFile('save.mp3'); } catch (e) {} }",
+      "count": 1
+    },
+    {
+      "op": "replace",
+      "find": "it.picked=1;it.m.visible=false;X.has[k-1]=1;X.eq=k;",
+      "with": "it.picked=1;it.m.visible=false;X.has[k-1]=1;X.eq=k;try{sfxFile('save.mp3')}catch(e){}",
+      "count": 1
+    },
+    {
+      "op": "replace",
+      "find": "P34.triggerNeo = function() {\n    if (P34.neoBusy) return;\n    const mt = P34.middleTower();\n    if (!mt) return;\n    P34.neoBusy = 1;\n    try { if (typeof sfxFile === 'function') sfxFile('cheat.mp3'); } catch (e) {}\n    setOv(true, 'UNLOADING ZONE 0...');\n\n    // Step 1: genuinely unload Zone 0 while player stands facing the digicode\n    P34.forceZone = -1;\n\n    setTimeout(() => {\n      setOv(true, \"LOADING TOWER A'...\");\n      // Step 2: genuinely start loading middle tower (Zone 1 / A') step by step\n      P34.forceZone = 1;\n\n      const tStart = Date.now();\n      const poll = () => {\n        const z1 = (window.ZN && ZN.z && ZN.z[1]) ? ZN.z[1] : null;\n        const done = (z1 && z1.st === 'on') || (Date.now() - tStart > 2600);\n        if (!done) {\n          setTimeout(poll, 45);\n          return;\n        }\n        if (!P34.xxlTaken) P34.spawnXxl();\n        setTimeout(() => {\n          try {\n            // Teleport cleanly to clear floor inside A' facing center + spinning XXL\n            const sx = mt.cx + mt.dx * 6.8;\n            const sz = mt.cz + mt.dz * 6.8;\n            P.set(sx, 1.7, sz);\n            yaw = Math.atan2(mt.dx, mt.dz);\n            pitch = 0;\n            rid = null;\n            if (typeof CR !== 'undefined') { CR.on = 0; CR.k = 0; }\n            if (typeof HID !== 'undefined') HID = null;\n            if (typeof BP !== 'undefined' && BP.set) BP.set(sx, 0, sz);\n            if (typeof BGC !== 'undefined') { BGC.t = -1; BGC.v = 0; }\n          } catch (e) {\n            try { console.error('[P34 NEO TP]', e); } catch (x) {}\n          }\n          P34.forceZone = 0;\n          P34.neoBusy = 0;\n          setOv(false, '');\n        }, 160);\n      };\n      setTimeout(poll, 60);\n    }, 380);\n  };",
+      "with": "P34.triggerNeo = function() {\n    if (P34.neoBusy) return;\n    const mt = P34.middleTower();\n    if (!mt) return;\n    P34.neoBusy = 1;\n    try { if (typeof sfxFile === 'function') sfxFile('cheat.mp3'); } catch (e) {}\n    const ov = ensureOverlay();\n    if (ov && ov.firstChild) ov.firstChild.textContent = 'ENTERING THE MATRIX';\n    setOv(true, 'UNLOADING ZONE 0...');\n\n    // Phase 1: genuinely unload Zone 0 while player stands facing the digicode (min 650ms readable)\n    P34.forceZone = -1;\n\n    setTimeout(() => {\n      setOv(true, \"LOADING TOWER A'...\");\n      // Phase 2: genuinely load middle tower (Zone 1 / A') step by step (min 800ms readable)\n      P34.forceZone = 1;\n\n      const tStart = Date.now();\n      const poll = () => {\n        const z1 = (window.ZN && ZN.z && ZN.z[1]) ? ZN.z[1] : null;\n        const elapsed = Date.now() - tStart;\n        const loaded = (z1 && z1.st === 'on') || elapsed > 2800;\n        if (!loaded || elapsed < 800) {\n          setTimeout(poll, 50);\n          return;\n        }\n        if (!P34.xxlTaken) P34.spawnXxl();\n        // Phase 3: clear confirmation message held 950ms before entering A'\n        setOv(true, 'CONNECTED  -  WELCOME, NEO');\n        setTimeout(() => {\n          try {\n            const sx = mt.cx + mt.dx * 6.8;\n            const sz = mt.cz + mt.dz * 6.8;\n            P.set(sx, 1.7, sz);\n            yaw = Math.atan2(mt.dx, mt.dz);\n            pitch = 0;\n            rid = null;\n            if (typeof CR !== 'undefined') { CR.on = 0; CR.k = 0; }\n            if (typeof HID !== 'undefined') HID = null;\n            if (typeof BP !== 'undefined' && BP.set) BP.set(sx, 0, sz);\n            if (typeof BGC !== 'undefined') { BGC.t = -1; BGC.v = 0; }\n          } catch (e) {\n            try { console.error('[P34 NEO TP]', e); } catch (x) {}\n          }\n          P34.forceZone = 0;\n          P34.neoBusy = 0;\n          setOv(false, '');\n        }, 950);\n      };\n      setTimeout(poll, 80);\n    }, 650);\n  };",
+      "count": 1
+    },
+    {
+      "op": "replace",
+      "find": "    const mesh = new T.Mesh(geo, mat);\n    mesh.scale.setScalar(0.19 * 2.7);\n    mesh.rotation.z = 0.28;\n    mesh.userData.nc = 1;\n    grp.add(mesh);",
+      "with": "    const tiltGrp = new T.Group();\n    tiltGrp.rotation.z = 23.4 * Math.PI / 180;\n    const spinGrp = new T.Group();\n    const mesh = new T.Mesh(geo, mat);\n    mesh.scale.setScalar(0.19 * 2.7);\n    mesh.rotation.x = -Math.PI / 2;\n    mesh.userData.nc = 1;\n    spinGrp.add(mesh);\n    tiltGrp.add(spinGrp);\n    grp.add(tiltGrp);\n    P34.xxlSpin = spinGrp;",
+      "count": 1
+    },
+    {
+      "op": "replace",
+      "find": "if (P34.xxlMesh) P34.xxlMesh.rotation.y += dt * 1.45;",
+      "with": "if (P34.xxlSpin) P34.xxlSpin.rotation.y += dt * 1.45; else if (P34.xxlMesh) P34.xxlMesh.rotation.y += dt * 1.45;",
+      "count": 1
+    },
+    {
+      "op": "replace",
+      "find": "if(RH.on&&RH.st!=='reel'){\n    hSndSet(true);",
+      "with": "if(RH.on&&RH.st!=='reel'){\n    hSndSet(!!play);",
+      "count": 1
+    },
+    {
+      "op": "replace",
+      "find": "ov.onclick=()=>{if(!ready)return;ov.style.display='none';go=1;tGo=performance.now();",
+      "with": "ov.onclick=()=>{if(!ready)return;ov.style.display='none';go=1;tGo=performance.now();if(window.P36)window.P36.startGame();",
+      "count": 1
+    },
+    {
+      "op": "replace",
+      "find": "if(window.P35)window.P35.tick(dt);",
+      "with": "if(window.P35)window.P35.tick(dt);if(window.P36)window.P36.tick(dt);",
+      "count": 1
+    }
+  ]
+}
