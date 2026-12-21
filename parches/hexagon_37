@@ -1,0 +1,44 @@
+{
+  "format": "hexagon-patch/1",
+  "title": "Screen 1 terminal auto-types Wake up, Neo... after 15s idle, then one-shot random :) or EYE HAVE YOU when returning near and looking at screen",
+  "requires": [
+    2,
+    5,
+    6,
+    7,
+    22,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36
+  ],
+  "ops": [
+    {
+      "op": "append_head",
+      "text": "<script id=\"p37\">\n(function() {\n  'use strict';\n  const MSG_WAKE = 'Wake up, Neo...';\n  const FOLLOW_MSGS = [':)', 'EYE HAVE YOU'];\n  const IDLE_SEC = 15.0;\n  const P37 = window.P37 = {\n    idle: 0,\n    wakeDone: 0,\n    seen: { ':)': 0, 'EYE HAVE YOU': 0 },\n    dismissed: 0,\n    leftSinceDismiss: 0,\n    armedNext: 0,\n    typing: 0,\n    typeMsg: '',\n    typeIdx: 0,\n    typeT: 0,\n    lastX: null,\n    lastY: null,\n    lastZ: null,\n    lastYaw: null,\n    lastPitch: null,\n    wasInRoom: 0,\n    wasInAltMenu: 0,\n    _bound: 0,\n    _svReg: 0\n  };\n\n  function inScreenRoom() {\n    if (typeof go === 'undefined' || !go) return false;\n    if (typeof P === 'undefined' || !P || P.y >= -9) return false;\n    if (typeof stack === 'function' && stack() !== 0) return false;\n    if (window.PZ && PZ.on) return false;\n    if (typeof PGS !== 'undefined' && PGS) return false;\n    return true;\n  }\n\n  function inSubMenu() {\n    if (typeof UI !== 'undefined' && UI && (UI.v || UI.d)) return true;\n    if (window.PZ && PZ.on) return true;\n    return false;\n  }\n\n  function nearAndLooking() {\n    if (typeof P === 'undefined' || typeof CX === 'undefined' || typeof CZ === 'undefined' || typeof A === 'undefined') return false;\n    const sx = CX[0] + A - 0.22;\n    const sz = CZ[0];\n    const dx = sx - P.x;\n    const dz = sz - P.z;\n    const dist = Math.hypot(dx, dz);\n    if (dist > 10.5 || dist < 0.01) return false;\n    const fx = -Math.sin(yaw);\n    const fz = -Math.cos(yaw);\n    const dot = (fx * dx + fz * dz) / dist;\n    return dot > 0.62;\n  }\n\n  function bindInputs() {\n    if (P37._bound) return;\n    P37._bound = 1;\n    const mark = () => { P37.idle = 0; };\n    ['keydown', 'mousedown', 'touchstart', 'pointerdown', 'wheel'].forEach(ev => {\n      addEventListener(ev, mark, { passive: true });\n    });\n  }\n\n  function ensureSvReg() {\n    if (P37._svReg) return;\n    if (window.SV && typeof SV.reg === 'function') {\n      try {\n        SV.reg('p37', {\n          order: 37,\n          get: () => ({\n            wakeDone: P37.wakeDone ? 1 : 0,\n            s: P37.seen[':)'] ? 1 : 0,\n            e: P37.seen['EYE HAVE YOU'] ? 1 : 0,\n            dismissed: P37.dismissed ? 1 : 0,\n            armedNext: P37.armedNext ? 1 : 0\n          }),\n          set: d => {\n            if (!d) return;\n            P37.wakeDone = d.wakeDone ? 1 : 0;\n            P37.seen[':)'] = d.s ? 1 : 0;\n            P37.seen['EYE HAVE YOU'] = d.e ? 1 : 0;\n            P37.dismissed = d.dismissed ? 1 : 0;\n            P37.armedNext = d.armedNext ? 1 : 0;\n          }\n        });\n        P37._svReg = 1;\n      } catch (e) {}\n    }\n  }\n\n  function startTyping(msg) {\n    if (!msg) return;\n    if (typeof term !== 'undefined' && term) {\n      term.on = true;\n      term.text = '';\n      term.msg = '';\n    }\n    if (typeof inp !== 'undefined' && inp) inp.value = '';\n    P37.typing = 1;\n    P37.typeMsg = msg;\n    P37.typeIdx = 0;\n    P37.typeT = 0.08;\n    if (typeof redraw === 'function') redraw();\n  }\n\n  function stepTyping(dt) {\n    if (!P37.typing) return;\n    P37.typeT -= dt;\n    if (P37.typeT > 0) return;\n    P37.typeIdx++;\n    const next = P37.typeMsg.slice(0, P37.typeIdx);\n    if (typeof term !== 'undefined' && term) term.text = next;\n    if (typeof inp !== 'undefined' && inp) inp.value = next;\n    if (typeof redraw === 'function') redraw();\n    if (P37.typeIdx >= P37.typeMsg.length) {\n      P37.typing = 0;\n      P37.typeMsg = '';\n      return;\n    }\n    const ch = P37.typeMsg[P37.typeIdx - 1];\n    P37.typeT = (ch === ',' || ch === '.') ? 0.34 : (ch === ' ' ? 0.14 : 0.18);\n  }\n\n  P37.onUserInput = function() {\n    P37.idle = 0;\n    const wasActive = P37.typing;\n    if (P37.typing) {\n      P37.typing = 0;\n      P37.typeMsg = '';\n    }\n    if (P37.wakeDone && !P37.dismissed) {\n      P37.dismissed = 1;\n      P37.leftSinceDismiss = 0;\n    } else if (wasActive || (typeof term !== 'undefined' && term && term.text === '')) {\n      if (P37.wakeDone && (P37.seen[':)'] || P37.seen['EYE HAVE YOU'])) {\n        P37.dismissed = 1;\n        P37.leftSinceDismiss = 0;\n      }\n    }\n  };\n\n  P37.onUserSubmit = function() {\n    P37.idle = 0;\n    if (P37.typing) {\n      P37.typing = 0;\n      P37.typeMsg = '';\n    }\n    if (P37.wakeDone) {\n      P37.dismissed = 1;\n      P37.leftSinceDismiss = 0;\n    }\n  };\n\n  P37.tick = function(dt) {\n    bindInputs();\n    ensureSvReg();\n\n    const inRoom = inScreenRoom();\n    const inAlt = inSubMenu();\n\n    // Detect leaving & returning to the room or terminal menu after dismissing a previous text\n    if (P37.dismissed && (!inRoom || inAlt)) {\n      P37.leftSinceDismiss = 1;\n    }\n    if (P37.dismissed && P37.leftSinceDismiss && inRoom && !inAlt) {\n      const rem = FOLLOW_MSGS.filter(m => !P37.seen[m]);\n      if (rem.length > 0) P37.armedNext = 1;\n      P37.leftSinceDismiss = 0;\n    }\n    P37.wasInRoom = inRoom ? 1 : 0;\n    P37.wasInAltMenu = inAlt ? 1 : 0;\n\n    // Keep typing animation progressing if active and visible\n    if (P37.typing) {\n      if (inRoom && !inAlt) stepTyping(dt);\n      return;\n    }\n\n    if (!inRoom || inAlt) {\n      P37.idle = 0;\n      P37.lastX = null;\n      return;\n    }\n\n    // Track player movement / camera look for inactivity detection\n    let moved = false;\n    if (P37.lastX !== null) {\n      if (\n        Math.hypot(P.x - P37.lastX, P.z - P37.lastZ) > 0.02 ||\n        Math.abs(P.y - P37.lastY) > 0.02 ||\n        Math.abs(yaw - P37.lastYaw) > 0.006 ||\n        Math.abs(pitch - P37.lastPitch) > 0.006\n      ) {\n        moved = true;\n      }\n    }\n    P37.lastX = P.x;\n    P37.lastY = P.y;\n    P37.lastZ = P.z;\n    P37.lastYaw = yaw;\n    P37.lastPitch = pitch;\n\n    if (moved) {\n      P37.idle = 0;\n    } else {\n      P37.idle += dt;\n    }\n\n    // 1. First easter egg: \"Wake up, Neo...\" after 15s inactivity in Screen 1 room (once only)\n    if (!P37.wakeDone && P37.idle >= IDLE_SEC) {\n      P37.wakeDone = 1;\n      P37.idle = 0;\n      P37.dismissed = 0;\n      startTyping(MSG_WAKE);\n      return;\n    }\n\n    // 2. Follow-up random easter eggs (\":)\" or \"EYE HAVE YOU\") without 15s wait when near & looking at screen\n    if (P37.armedNext && typeof term !== 'undefined' && term && term.text === '') {\n      const rem = FOLLOW_MSGS.filter(m => !P37.seen[m]);\n      if (rem.length === 0) {\n        P37.armedNext = 0;\n        return;\n      }\n      if (nearAndLooking()) {\n        const pick = rem[Math.floor(Math.random() * rem.length)];\n        P37.seen[pick] = 1;\n        P37.armedNext = 0;\n        P37.dismissed = 0;\n        startTyping(pick);\n      }\n    }\n  };\n})();\n</script>"
+    },
+    {
+      "op": "replace",
+      "find": "inp.addEventListener('input',()=>{term.text=inp.value.slice(0,24);term.msg='';redraw()});",
+      "with": "inp.addEventListener('input',()=>{term.text=inp.value.slice(0,24);term.msg='';if(window.P37)window.P37.onUserInput();redraw()});",
+      "count": 1
+    },
+    {
+      "op": "replace",
+      "find": "const c=inp.value.trim().toLowerCase();inp.value=term.text='';",
+      "with": "const c=inp.value.trim().toLowerCase();inp.value=term.text='';if(window.P37)window.P37.onUserSubmit();",
+      "count": 1
+    },
+    {
+      "op": "replace",
+      "find": "if(window.P36)window.P36.tick(dt);",
+      "with": "if(window.P36)window.P36.tick(dt);if(window.P37)window.P37.tick(dt);",
+      "count": 1
+    }
+  ]
+}
