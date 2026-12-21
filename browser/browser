@@ -98,7 +98,7 @@ input[type=range]::-moz-range-thumb{width:10px;height:10px;border:0;border-radiu
 </style>
 </head>
 <body>
-<h1>NIGHTSTORM<small>browser</small></h1>
+<h1>2077<small>cloud</small></h1>
 <nav aria-label="Cloud views"></nav>
 <dialog aria-label="Open external site"><h2>Open external site?</h2><p></p><div><button class="stay">Cancel</button><button class="go">Open</button></div></dialog>
 <div class="desk"></div>
