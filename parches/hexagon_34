@@ -1,0 +1,77 @@
+{
+  "format": "hexagon-patch/1",
+  "title": "Keypad 2077 cheats: 1986 vice room A shortcut with auto core-lid open on exit, 1962 NEO? progressive zone jump to tower A prime with spinning XXL dildo",
+  "requires": [
+    2,
+    5,
+    6,
+    7,
+    22,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33
+  ],
+  "ops": [
+    {
+      "op": "append_head",
+      "text": "<script id=\"p34\">\n(function() {\n  'use strict';\n  const P34 = window.P34 = {\n    forceZone: 0,\n    neoBusy: 0,\n    xxlTaken: 0,\n    xxlGroup: null,\n    xxlMesh: null,\n    xxlRing: null,\n    xxlPx: null,\n    _aim: false,\n    _ov: null,\n    _ovTxt: null,\n    _svReg: 0\n  };\n\n  function ensureOverlay() {\n    if (P34._ov) return P34._ov;\n    const d = document.createElement('div');\n    d.id = 'p34neo';\n    d.style.cssText = 'position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;flex-direction:column;background:#020608;opacity:0;transition:opacity .28s ease;pointer-events:all;color:#38ff7a;font:bold 18px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.22em;text-shadow:0 0 14px rgba(56,255,122,.75)';\n    const t = document.createElement('div');\n    t.textContent = 'NEO?';\n    t.style.cssText = 'font-size:32px;margin-bottom:14px;letter-spacing:.34em';\n    const sub = document.createElement('div');\n    sub.style.cssText = 'font-size:13px;opacity:.85';\n    d.appendChild(t);\n    d.appendChild(sub);\n    document.body.appendChild(d);\n    P34._ov = d;\n    P34._ovTxt = sub;\n    return d;\n  }\n\n  function setOv(show, msg) {\n    const d = ensureOverlay();\n    if (msg != null && P34._ovTxt) P34._ovTxt.textContent = msg;\n    if (show) {\n      d.style.display = 'flex';\n      requestAnimationFrame(() => { d.style.opacity = '1'; });\n    } else {\n      d.style.opacity = '0';\n      setTimeout(() => { if (!P34.neoBusy && P34._ov) P34._ov.style.display = 'none'; }, 320);\n    }\n  }\n\n  function ensureSvReg() {\n    if (P34._svReg) return;\n    if (window.SV && typeof SV.reg === 'function') {\n      try {\n        SV.reg('p34', {\n          order: 34,\n          get: () => ({ xxl: P34.xxlTaken ? 1 : 0 }),\n          set: d => {\n            P34.xxlTaken = d && d.xxl ? 1 : 0;\n            if (P34.xxlTaken) P34.removeXxl();\n          }\n        });\n        P34._svReg = 1;\n      } catch (e) {}\n    }\n  }\n\n  P34.middleTower = function() {\n    if (typeof NW === 'undefined' || !NW.pl || !NW.pl[0]) return null;\n    const pc = NW.pl[0];\n    const a0 = (pc.d && pc.d.length ? pc.d[0] : 0) * Math.PI / 3;\n    return {\n      cx: pc.p[0],\n      cz: pc.p[1],\n      dx: Math.cos(a0),\n      dz: Math.sin(a0)\n    };\n  };\n\n  P34.triggerVice = function() {\n    try {\n      const s0 = (typeof S !== 'undefined' && S[0]) ? S[0] : null;\n      if (s0) {\n        s0.ls = 2;\n        s0.lt = 0;\n        if (s0.lift && s0.lift.position) s0.lift.position.y = -0.15 + LOW;\n      }\n      if (typeof tpTo === 'function') {\n        tpTo({ x: CX[0] + 2.6, y: LOW + 1.7, z: CZ[0], yaw: -Math.PI / 2 });\n      }\n      if (typeof viceOn === 'function') {\n        const turnedOn = viceOn();\n        if (turnedOn && typeof sfxFile === 'function') {\n          try { sfxFile('cheat.mp3'); } catch (e) {}\n        }\n      }\n      if (typeof redraw === 'function') redraw();\n    } catch (e) {\n      try { console.error('[P34 VICE]', e); } catch (x) {}\n    }\n  };\n\n  P34.onViceExit = function() {\n    try {\n      const s0 = (typeof S !== 'undefined' && S[0]) ? S[0] : null;\n      if (!s0) return;\n      if (!s0.rising && s0.rise < 1) {\n        if (Array.isArray(s0.cabs)) {\n          s0.cabs.forEach(c => {\n            if (!c.on) {\n              c.on = true;\n              if (Array.isArray(c.leds)) {\n                c.leds.forEach(l => { l.wake = now + l.r * 0.3 + rnd() * 2; l.next = l.wake; });\n              }\n            }\n          });\n        }\n        s0.rising = true;\n        s0.btn = 1;\n      }\n    } catch (e) {\n      try { console.error('[P34 VICE EXIT]', e); } catch (x) {}\n    }\n  };\n\n  P34.triggerNeo = function() {\n    if (P34.neoBusy) return;\n    const mt = P34.middleTower();\n    if (!mt) return;\n    P34.neoBusy = 1;\n    try { if (typeof sfxFile === 'function') sfxFile('cheat.mp3'); } catch (e) {}\n    setOv(true, 'UNLOADING ZONE 0...');\n\n    // Step 1: genuinely unload Zone 0 while player stands facing the digicode\n    P34.forceZone = -1;\n\n    setTimeout(() => {\n      setOv(true, \"LOADING TOWER A'...\");\n      // Step 2: genuinely start loading middle tower (Zone 1 / A') step by step\n      P34.forceZone = 1;\n\n      const tStart = Date.now();\n      const poll = () => {\n        const z1 = (window.ZN && ZN.z && ZN.z[1]) ? ZN.z[1] : null;\n        const done = (z1 && z1.st === 'on') || (Date.now() - tStart > 2600);\n        if (!done) {\n          setTimeout(poll, 45);\n          return;\n        }\n        if (!P34.xxlTaken) P34.spawnXxl();\n        setTimeout(() => {\n          try {\n            // Teleport cleanly to clear floor inside A' facing center + spinning XXL\n            const sx = mt.cx + mt.dx * 6.8;\n            const sz = mt.cz + mt.dz * 6.8;\n            P.set(sx, 1.7, sz);\n            yaw = Math.atan2(mt.dx, mt.dz);\n            pitch = 0;\n            rid = null;\n            if (typeof CR !== 'undefined') { CR.on = 0; CR.k = 0; }\n            if (typeof HID !== 'undefined') HID = null;\n            if (typeof BP !== 'undefined' && BP.set) BP.set(sx, 0, sz);\n            if (typeof BGC !== 'undefined') { BGC.t = -1; BGC.v = 0; }\n          } catch (e) {\n            try { console.error('[P34 NEO TP]', e); } catch (x) {}\n          }\n          P34.forceZone = 0;\n          P34.neoBusy = 0;\n          setOv(false, '');\n        }, 160);\n      };\n      setTimeout(poll, 60);\n    }, 380);\n  };\n\n  P34.spawnXxl = function() {\n    if (P34.xxlTaken || P34.xxlGroup) return;\n    if (typeof T === 'undefined' || typeof scene === 'undefined') return;\n    const mt = P34.middleTower();\n    if (!mt) return;\n    const px = mt.cx + mt.dx * 3.2;\n    const pz = mt.cz + mt.dz * 3.2;\n\n    const grp = new T.Group();\n    grp.position.set(px, 1.32, pz);\n    grp.userData.nc = 1;\n\n    const geo = (window.WPX && typeof WPX.gdGeo === 'function')\n      ? WPX.gdGeo()\n      : new T.CylinderGeometry(0.18, 0.22, 2.4, 18);\n    const mat = new T.MeshPhysicalMaterial({\n      color: 0xc032ff,\n      emissive: 0x5a0d8a,\n      emissiveIntensity: 0.95,\n      roughness: 0.24,\n      metalness: 0.08,\n      clearcoat: 0.75,\n      clearcoatRoughness: 0.16,\n      transparent: true,\n      opacity: 0.94\n    });\n\n    const mesh = new T.Mesh(geo, mat);\n    mesh.scale.setScalar(0.19 * 2.7);\n    mesh.rotation.z = 0.28;\n    mesh.userData.nc = 1;\n    grp.add(mesh);\n\n    const ring = new T.Mesh(\n      new T.TorusGeometry(0.92, 0.026, 8, 56),\n      new T.MeshBasicMaterial({\n        color: 0xff66ff,\n        transparent: true,\n        opacity: 0.65,\n        blending: T.AdditiveBlending,\n        depthWrite: false\n      })\n    );\n    ring.rotation.x = Math.PI / 2;\n    ring.position.y = -1.24;\n    ring.userData.nc = 1;\n    grp.add(ring);\n\n    const hit = new T.Mesh(\n      new T.BoxGeometry(1.15, 1.95, 1.15),\n      new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })\n    );\n    hit.userData.p34xxl = 1;\n    hit.userData.nc = 1;\n    grp.add(hit);\n\n    scene.add(grp);\n    P34.xxlGroup = grp;\n    P34.xxlMesh = mesh;\n    P34.xxlRing = ring;\n    P34.xxlPx = hit;\n  };\n\n  P34.removeXxl = function() {\n    if (!P34.xxlGroup) return;\n    try {\n      if (P34.xxlGroup.parent) P34.xxlGroup.parent.remove(P34.xxlGroup);\n      P34.xxlGroup.traverse(o => {\n        if (o.material && o.material.dispose) o.material.dispose();\n        if (o.geometry && o !== P34.xxlMesh && o.geometry.dispose) o.geometry.dispose();\n      });\n    } catch (e) {}\n    P34.xxlGroup = null;\n    P34.xxlMesh = null;\n    P34.xxlRing = null;\n    P34.xxlPx = null;\n    P34._aim = false;\n  };\n\n  P34.takeXxl = function() {\n    if (P34.xxlTaken) return false;\n    P34.xxlTaken = 1;\n    P34.removeXxl();\n    try {\n      if (window.WPX) {\n        if (WPX.GD) { WPX.GD.k = 2.7; WPX.GD.cur = 2.7; }\n        if (typeof WPX.heldApply === 'function') WPX.heldApply();\n        if (typeof WPX.set === 'function') WPX.set(4);\n      }\n      if (typeof INV !== 'undefined') INV.sdildo = true;\n      if (typeof sfxFile === 'function') { try { sfxFile('grow.mp3'); } catch (e) {} }\n      if (typeof tipMsg === 'function') tipMsg('OH MY GODE  XXL', 2800);\n      if (window.P32 && typeof P32.syncUi === 'function') P32.syncUi();\n    } catch (e) {\n      try { console.error('[P34 TAKE XXL]', e); } catch (x) {}\n    }\n    return true;\n  };\n\n  P34.hint = function() {\n    return P34._aim ? '[E] PICK UP XXL' : '';\n  };\n\n  P34.act = function() {\n    if (P34._aim && !P34.xxlTaken) return P34.takeXxl();\n    return false;\n  };\n\n  P34.tick = function(dt) {\n    ensureSvReg();\n    P34._aim = false;\n    const z1On = !!(window.ZN && ZN.z && ZN.z[1] && ZN.z[1].st === 'on');\n    if (z1On && !P34.xxlTaken && !P34.xxlGroup) {\n      P34.spawnXxl();\n    } else if (!z1On && P34.xxlGroup) {\n      P34.removeXxl();\n    }\n    if (!P34.xxlGroup) return;\n\n    const t = (typeof now !== 'undefined') ? now : (performance.now() * 0.001);\n    P34.xxlGroup.position.y = 1.32 + Math.sin(t * 2.1) * 0.14;\n    if (P34.xxlMesh) P34.xxlMesh.rotation.y += dt * 1.45;\n    if (P34.xxlRing) {\n      P34.xxlRing.rotation.z -= dt * 0.9;\n      P34.xxlRing.position.y = -P34.xxlGroup.position.y + 0.08;\n      if (P34.xxlRing.material) P34.xxlRing.material.opacity = 0.45 + 0.25 * Math.sin(t * 3.2);\n    }\n    if (typeof go !== 'undefined' && go && !PGS && typeof rc !== 'undefined' && typeof cam !== 'undefined' && typeof ctr !== 'undefined' && P34.xxlPx) {\n      try {\n        rc.setFromCamera(ctr, cam);\n        const hits = rc.intersectObject(P34.xxlPx);\n        const h = hits && hits[0];\n        if (h && h.distance < 3.8 && (typeof lineOk !== 'function' || lineOk(h))) {\n          P34._aim = true;\n        }\n      } catch (e) {}\n    }\n  };\n})();\n</script>"
+    },
+    {
+      "op": "replace",
+      "find": "x.fillText(D.open?'OPEN':q.state==2?'DENIED':(q.buf+'____').slice(0,4).split('').map(c=>c=='_'?'_':'*').join(' '),220,68,400);",
+      "with": "x.fillText(D.open?'OPEN':q.state==2?'DENIED':(q.code=='2077'&&q.buf=='1962')?'NEO?':(q.buf+'____').slice(0,4).split('').map(c=>c=='_'?'_':'*').join(' '),220,68,400);",
+      "count": 1
+    },
+    {
+      "op": "replace",
+      "find": "const k=id.slice(1);if(k=='CLR'){q.buf='';q.state=0;SECH=''}else if(k=='ENT'){if(SECH=='31718'||SEC.known&&!q.buf){SECH='';SEC.known=true;q.buf='';q.state=0;secretTp()}else chk(q)}else{SECH=(SECH+k).slice(-5);if(q.state==2){q.state=0;q.buf=''}if(q.buf.length<4)q.buf+=k;if(q.buf.length==4)chk(q)}",
+      "with": "const k=id.slice(1);if(k=='CLR'){q.buf='';q.state=0;SECH=''}else if(k=='ENT'){if(q.code=='2077'&&q.buf=='1962'){q.buf='';q.state=0;SECH='';q.o.draw();if(window.P34)window.P34.triggerNeo();return}if(SECH=='31718'||SEC.known&&!q.buf){SECH='';SEC.known=true;q.buf='';q.state=0;secretTp()}else chk(q)}else{SECH=(SECH+k).slice(-5);if(q.state==2){q.state=0;q.buf=''}if(q.buf.length<4)q.buf+=k;if(q.buf.length==4){if(q.code=='2077'&&q.buf=='1962'){q.state=0}else if(q.code=='2077'&&q.buf=='1986'){q.buf='';q.state=0;SECH='';q.o.draw();if(window.P34)window.P34.triggerVice();return}else chk(q)}}",
+      "count": 1
+    },
+    {
+      "op": "replace",
+      "find": "function viceOff(){if(!UI.v)return;UI.v=0;vice=0;UI.m404=null;setPalm(false);setHz(false);",
+      "with": "function viceOff(){if(!UI.v)return;UI.v=0;vice=0;UI.m404=null;setPalm(false);setHz(false);if(window.P34&&window.P34.onViceExit)window.P34.onViceExit();",
+      "count": 1
+    },
+    {
+      "op": "replace",
+      "find": "function move(dt){\n if(!go||window.GM&&GM.cam)return;",
+      "with": "function move(dt){\n if(!go||window.GM&&GM.cam||(window.P34&&window.P34.neoBusy))return;",
+      "count": 1
+    },
+    {
+      "op": "replace",
+      "find": "function region(){\n  if(window.SHL&&SHL.in)return{k:'shell'};",
+      "with": "function region(){\n  if(window.P34&&window.P34.forceZone){return window.P34.forceZone<0?{k:'shell'}:{k:'hex',z:window.P34.forceZone}}\n  if(window.SHL&&SHL.in)return{k:'shell'};",
+      "count": 1
+    },
+    {
+      "op": "replace",
+      "find": "if(window.P33)P33.tick(dt);",
+      "with": "if(window.P33)P33.tick(dt);if(window.P34)window.P34.tick(dt);",
+      "count": 1
+    },
+    {
+      "op": "replace",
+      "find": "const h29=window.S29&&S29.hint();if(h29)return h29;",
+      "with": "const h34=window.P34&&window.P34.hint();if(h34)return h34;const h29=window.S29&&S29.hint();if(h29)return h29;",
+      "count": 1
+    },
+    {
+      "op": "replace",
+      "find": "if(window.S29&&S29.act())return;",
+      "with": "if(window.P34&&window.P34.act())return;if(window.S29&&S29.act())return;",
+      "count": 1
+    },
+    {
+      "op": "replace",
+      "find": "  if (inv.sdildo) out.push({ key: 'sdildo', slot: 4, name: 'SMALL DILDO', eq: curId === 4 });\n  if ((dev && !inv.sdildo) || (hasWpxSlot(4) && !inv.sdildo)) out.push({ key: 'gode', slot: 4, name: 'OH MY GODE', eq: curId === 4 });",
+      "with": "  const gIsXxl = !!(window.WPX && WPX.GD && WPX.GD.k > 1.5);\n  if (inv.sdildo || dev || hasWpxSlot(4)) out.push({ key: 'sdildo', slot: 4, name: gIsXxl ? 'SMALL DILDO XXL' : (inv.sdildo ? 'SMALL DILDO' : 'OH MY GODE'), eq: curId === 4 });",
+      "count": 1
+    }
+  ]
+}
