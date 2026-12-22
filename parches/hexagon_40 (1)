@@ -1,0 +1,154 @@
+{
+  "format": "hexagon-patch/1",
+  "title": "Move 1986 /vice Cheat to Second Water Basin (Room B / LW[1]) with Full Parity",
+  "requires": [
+    2,
+    5,
+    6,
+    7,
+    22,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39
+  ],
+  "ops": [
+    {
+      "op": "replace",
+      "find": "walls(g,3,10,i?blk:WM,-1);",
+      "with": "walls(g,3,10,i?((window.P40&&P40.getWmB)?P40.getWmB(WM):blk):WM,-1);"
+    },
+    {
+      "op": "replace",
+      "find": "o.draw=()=>{const x=o.x,tv=kind=='t',css=tv?o.col:'#c070ff',W=tv&&UI.pl?500:984,pad=n=>(n<10?'0':'')+n;",
+      "with": "o.draw=()=>{const x=o.x,tv=kind=='t'||(kind=='h'&&window.P40&&P40.idx()===1&&UI.v),css=tv?o.col:'#c070ff',W=tv&&UI.pl?500:984,pad=n=>(n<10?'0':'')+n;"
+    },
+    {
+      "op": "replace",
+      "find": "const redraw=()=>{const m=LW[0];m&&m.o.draw()};",
+      "with": "const redraw=()=>{const vr=window.P40&&UI.v?P40.idx():0;const m=LW[vr];m&&m.o.draw()};"
+    },
+    {
+      "op": "replace",
+      "find": "else if(c=='/vice'){const o=viceOn();",
+      "with": "else if(c=='/vice'){if(window.P40)P40.setRoom(0);const o=viceOn();"
+    },
+    {
+      "op": "replace",
+      "find": "if(si==0&&UI.v){if(r<9)tests(r);else viceOff();return true}",
+      "with": "if(si==(window.P40?P40.idx():0)&&UI.v){if(r<9)tests(r);else viceOff();return true}"
+    },
+    {
+      "op": "replace",
+      "find": "if(m===LW[0]&&UI.v)return r<9?'[E] RUN':'[E] EXIT VICE';",
+      "with": "if(m===LW[window.P40?P40.idx():0]&&UI.v)return r<9?'[E] RUN':'[E] EXIT VICE';"
+    },
+    {
+      "op": "replace",
+      "find": "openUrl(LW[0],u);",
+      "with": "openUrl(LW[window.P40?P40.idx():0],u);"
+    },
+    {
+      "op": "replace",
+      "find": "!(vice&&s===S[0])",
+      "with": "!(vice&&s===S[window.P40?P40.idx():0])"
+    },
+    {
+      "op": "replace",
+      "find": "if(vice&&s===S[0])",
+      "with": "if(vice&&s===S[window.P40?P40.idx():0])"
+    },
+    {
+      "op": "replace",
+      "find": "vice&&s===S[0]?'ELEVATOR OFFLINE'",
+      "with": "vice&&s===S[window.P40?P40.idx():0]?'ELEVATOR OFFLINE'"
+    },
+    {
+      "op": "replace",
+      "find": "function ripple(x,z,a,dl){RP[rpI++%RP.length].set(x,z,now+(dl||0),a)}",
+      "with": "function ripple(x,z,a,dl){const arr=(window.P40&&P40.idx()===1&&typeof RZ!==\"undefined\")?RZ:RP;arr[rpI++%arr.length].set(x,z,now+(dl||0),a)}"
+    },
+    {
+      "op": "replace",
+      "find": "function viceTick(dt){const u=WU[0];if(!u)return;",
+      "with": "function viceTick(dt){const vr=window.P40?P40.idx():0;const u=WU[vr];if(!u)return;"
+    },
+    {
+      "op": "replace",
+      "find": "CB[0][j].color.copy(u.uLk.value[j]).multiplyScalar((3.5-1.8*ks)*bm)}\n const l0=LL[0][0],l1=LL[0][1];",
+      "with": "CB[vr][j].color.copy(u.uLk.value[j]).multiplyScalar((3.5-1.8*ks)*bm)} const l0=LL[vr][0],l1=LL[vr][1];"
+    },
+    {
+      "op": "replace",
+      "find": "if(tr!=HZ.tr){HZ.tr=tr;WM.transparent=tr;WM.depthWrite=!tr;WM.needsUpdate=true}\n WM.opacity=1-.9*ks;WM.color.setRGB(.03*(1-ks),.03*(1-ks),.043*(1-ks));WM.metalness=.85*(1-ks);",
+      "with": "const wm=(vr===1&&window.P40&&P40.wmB)?P40.wmB:WM;if(tr!=HZ.tr){HZ.tr=tr;wm.transparent=tr;wm.depthWrite=!tr;wm.needsUpdate=true} wm.opacity=1-.9*ks;wm.color.setRGB(.03*(1-ks),.03*(1-ks),.043*(1-ks));wm.metalness=.85*(1-ks);"
+    },
+    {
+      "op": "replace",
+      "find": "function tvTick(dt){const o=LW[0]&&LW[0].o;if(!o)return;",
+      "with": "function tvTick(dt){const vr=window.P40&&UI.v?P40.idx():0;const o=LW[vr]&&LW[vr].o;if(!o)return;"
+    },
+    {
+      "op": "replace",
+      "find": "function cons(p){for(let k=0;k<6;k++){const a=k*Math.PI/3,nx=Math.cos(a),nz=Math.sin(a),d=p.x*nx+p.z*nz-(A-1.3);if(d>0){p.x-=nx*d;p.z-=nz*d}}\n const r=Math.hypot(p.x,p.z);if(r<3.4){const s=3.4/Math.max(r,1e-3);p.x*=s;p.z*=s}\n if(p.x>1.4&&p.x<10.6&&Math.abs(p.z)<1.7)p.z=p.z<0?-1.7:1.7;return p}",
+      "with": "function cons(p){const cx=window.P40?P40.cx():0,cz=window.P40?P40.cz():0,dr=window.P40?P40.dir():1;let rx=p.x-cx,rz=p.z-cz;for(let k=0;k<6;k++){const a=k*Math.PI/3,nx=Math.cos(a),nz=Math.sin(a),d=rx*nx+rz*nz-(A-1.3);if(d>0){rx-=nx*d;rz-=nz*d}} const r=Math.hypot(rx,rz);if(r<3.4){const s=3.4/Math.max(r,1e-3);rx*=s;rz*=s} const bx=rx*dr;if(bx>1.4&&bx<10.6&&Math.abs(rz)<1.7)rz=rz<0?-1.7:1.7;p.x=cx+rx;p.z=cz+rz;return p}"
+    },
+    {
+      "op": "replace",
+      "find": "function spawnDisk(){if(DK||INV.disk)return;DK=makeDisk();DK.position.set(5.6,LOW+1.15,0);scene.add(DK)}",
+      "with": "function spawnDisk(){if(DK||INV.disk)return;DK=makeDisk();const cx=window.P40?P40.cx():0,cz=window.P40?P40.cz():0,dr=window.P40?P40.dir():1;DK.position.set(cx+dr*5.6,LOW+1.15,cz);scene.add(DK)}"
+    },
+    {
+      "op": "replace",
+      "find": "function spawnTape(){if(TP||INV.tape)return;TP=makeTape();TP.position.set(-1.45,LOW+1.1,0);scene.add(TP)}",
+      "with": "function spawnTape(){if(TP||INV.tape)return;TP=makeTape();const cx=window.P40?P40.cx():0,cz=window.P40?P40.cz():0,dr=window.P40?P40.dir():1;TP.position.set(cx-dr*1.45,LOW+1.1,cz);scene.add(TP)}"
+    },
+    {
+      "op": "replace",
+      "find": "function setPalm(on){if(on&&!PAL){PAL=makePalm();PAL.position.set(0,LOW,0);PAL.scale.setScalar(.001);scene.add(PAL)}if(PAL)PAL.userData.on=on}",
+      "with": "function setPalm(on){const cx=window.P40?P40.cx():0,cz=window.P40?P40.cz():0;if(on&&!PAL){PAL=makePalm();PAL.position.set(cx,LOW,cz);PAL.scale.setScalar(.001);scene.add(PAL)}if(PAL){if(on)PAL.position.set(cx,LOW,cz);PAL.userData.on=on}}"
+    },
+    {
+      "op": "replace",
+      "find": "tx=clamp(q.x*.14,-.9,.9);tz=clamp(q.z*.14,-.9,.9)",
+      "with": "const _pcx=window.P40?P40.cx():0,_pcz=window.P40?P40.cz():0;tx=clamp((q.x-_pcx)*.14,-.9,.9);tz=clamp((q.z-_pcz)*.14,-.9,.9)"
+    },
+    {
+      "op": "replace",
+      "find": "x:Math.cos(th)*r0,z:Math.sin(th)*r0",
+      "with": "x:(window.P40?P40.cx():0)+Math.cos(th)*r0,z:(window.P40?P40.cz():0)+Math.sin(th)*r0"
+    },
+    {
+      "op": "replace",
+      "find": "const nx=Math.cos(u.th)*r,nz=Math.sin(u.th)*r",
+      "with": "const nx=(window.P40?P40.cx():0)+Math.cos(u.th)*r,nz=(window.P40?P40.cz():0)+Math.sin(u.th)*r"
+    },
+    {
+      "op": "replace",
+      "find": "const inPool=(x,z)=>{if(Math.hypot(x,z)>A)return false;for(let k=0;k<6;k++){const a=k*Math.PI/3;if(x*Math.cos(a)+z*Math.sin(a)>A-1.3)return false}return true};",
+      "with": "const inPool=(x,z)=>{const i=Math.hypot(x-CX[1],z-CZ[1])<Math.hypot(x-CX[0],z-CZ[0])?1:0;const rx=x-CX[i],rz=z-CZ[i];if(Math.hypot(rx,rz)>A)return false;for(let k=0;k<6;k++){const a=k*Math.PI/3;if(rx*Math.cos(a)+rz*Math.sin(a)>A-1.3)return false}return true};"
+    },
+    {
+      "op": "replace",
+      "find": "if(MU.el)MU.el.pause()}\n invDraw();redraw()}",
+      "with": "if(MU.el)MU.el.pause()}\n if(window.P40){P40.resetVisuals();P40.setRoom(0);}invDraw();redraw()}"
+    },
+    {
+      "op": "replace",
+      "find": "  P34.triggerVice = function() {\n    try {\n      const s0 = (typeof S !== 'undefined' && S[0]) ? S[0] : null;\n      if (s0) {\n        s0.ls = 2;\n        s0.lt = 0;\n        if (s0.lift && s0.lift.position) s0.lift.position.y = -0.15 + LOW;\n      }\n      if (typeof tpTo === 'function') {\n        tpTo({ x: CX[0] + 2.6, y: LOW + 1.7, z: CZ[0], yaw: -Math.PI / 2 });\n      }\n      if (typeof viceOn === 'function') {\n        const turnedOn = viceOn();\n        if (turnedOn && typeof sfxFile === 'function') {\n          try { sfxFile('cheat.mp3'); } catch (e) {}\n        }\n      }\n      if (typeof redraw === 'function') redraw();\n    } catch (e) {\n      try { console.error('[P34 VICE]', e); } catch (x) {}\n    }\n  };\n\n  P34.onViceExit = function() {\n    try {\n      const s0 = (typeof S !== 'undefined' && S[0]) ? S[0] : null;\n      if (!s0) return;\n      if (!s0.rising && s0.rise < 1) {\n        if (Array.isArray(s0.cabs)) {\n          s0.cabs.forEach(c => {\n            if (!c.on) {\n              c.on = true;\n              if (Array.isArray(c.leds)) {\n                c.leds.forEach(l => { l.wake = now + l.r * 0.3 + rnd() * 2; l.next = l.wake; });\n              }\n            }\n          });\n        }\n        s0.rising = true;\n        s0.btn = 1;\n      }\n    } catch (e) {\n      try { console.error('[P34 VICE EXIT]', e); } catch (x) {}\n    }\n  };",
+      "with": "  P34.triggerVice = function() {\n    try {\n      const vr = 1;\n      if (window.P40) P40.setRoom(vr);\n      const sb = (typeof S !== 'undefined' && S[vr]) ? S[vr] : null;\n      if (sb) {\n        sb.ls = 2;\n        sb.lt = 0;\n        if (sb.lift && sb.lift.position) sb.lift.position.y = -0.15 + LOW;\n      }\n      const dr = (typeof DIR !== 'undefined' && DIR[vr] !== undefined) ? DIR[vr] : -1;\n      if (typeof tpTo === 'function') {\n        tpTo({ x: CX[vr] + dr * 2.6, y: LOW + 1.7, z: CZ[vr], yaw: dr < 0 ? Math.PI / 2 : -Math.PI / 2 });\n      }\n      if (typeof viceOn === 'function') {\n        const turnedOn = viceOn();\n        if (turnedOn && typeof sfxFile === 'function') {\n          try { sfxFile('cheat.mp3'); } catch (e) {}\n        }\n      }\n      if (typeof redraw === 'function') redraw();\n    } catch (e) {\n      try { console.error('[P34 VICE]', e); } catch (x) {}\n    }\n  };\n  P34.onViceExit = function() {\n    try {\n      const vr = window.P40 ? P40.idx() : 0;\n      const sv = (typeof S !== 'undefined' && S[vr]) ? S[vr] : null;\n      if (!sv) return;\n      if (!sv.rising && sv.rise < 1) {\n        if (Array.isArray(sv.cabs)) {\n          sv.cabs.forEach(c => {\n            if (!c.on) {\n              c.on = true;\n              if (Array.isArray(c.leds)) {\n                c.leds.forEach(l => { l.wake = now + l.r * 0.3 + rnd() * 2; l.next = l.wake; });\n              }\n            }\n          });\n        }\n        sv.rising = true;\n        sv.btn = 1;\n      }\n    } catch (e) {\n      try { console.error('[P34 VICE EXIT]', e); } catch (x) {}\n    }\n  };"
+    },
+    {
+      "op": "append_body",
+      "text": "<script id=\"p40\">(function(){\n'use strict';\nconst P40=window.P40={\n  viceIdx:0,\n  wmB:null,\n  _svReg:0\n};\nP40.idx=function(){\n  return P40.viceIdx===1?1:0;\n};\nP40.cx=function(){\n  const i=P40.idx();\n  return (typeof CX!=='undefined'&&CX[i]!==undefined)?CX[i]:0;\n};\nP40.cz=function(){\n  const i=P40.idx();\n  return (typeof CZ!=='undefined'&&CZ[i]!==undefined)?CZ[i]:0;\n};\nP40.dir=function(){\n  const i=P40.idx();\n  return (typeof DIR!=='undefined'&&DIR[i]!==undefined)?DIR[i]:(i?-1:1);\n};\nP40.getWmB=function(baseMat){\n  if(P40.wmB)return P40.wmB;\n  if(typeof baseMat!=='undefined'&&baseMat&&baseMat.clone){\n    P40.wmB=baseMat.clone();\n    return P40.wmB;\n  }\n  return baseMat;\n};\nP40.setRoom=function(i){\n  P40.viceIdx=i===1?1:0;\n};\nP40.resetVisuals=function(){\n  try{\n    if(P40.wmB){\n      P40.wmB.transparent=false;\n      P40.wmB.depthWrite=true;\n      P40.wmB.opacity=1;\n      P40.wmB.color.setRGB(0.03,0.03,0.043);\n      P40.wmB.metalness=0.85;\n      P40.wmB.needsUpdate=true;\n    }\n    if(typeof LW!=='undefined'&&LW[1]&&LW[1].o){\n      LW[1].o.col='rgb(0,229,255)';\n      if(typeof LW[1].o.draw==='function')LW[1].o.draw();\n    }\n  }catch(e){}\n};\nP40.ensureSv=function(){\n  if(P40._svReg)return;\n  if(window.SV&&typeof SV.reg==='function'){\n    try{\n      SV.reg('p40',{\n        order:40,\n        get:()=>({vr:P40.idx()}),\n        set:d=>{P40.viceIdx=(d&&d.vr===1)?1:0;}\n      });\n      P40._svReg=1;\n    }catch(e){}\n  }\n};\nif(typeof setTimeout==='function')setTimeout(P40.ensureSv,0);\n})();</script>"
+    }
+  ]
+}
