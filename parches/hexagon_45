@@ -1,0 +1,65 @@
+{
+  "format": "hexagon-patch/1",
+  "title": "Zero 2D Glass Hole Outline, Black & Gold Demo Elevator Shotgun (Green Laser/12rd/Buckshot + Extended HUD + reload.mp3) & Clickable Weapon Label View Cycle",
+  "requires": [
+    41,
+    42
+  ],
+  "ops": [
+    {
+      "op": "append_head",
+      "text": "<script id=\"p45\">(function(){\n'use strict';\nconst P45 = window.P45 = {\n  demoLiftPending: 0,\n  showOnLift: 0,\n  demoGiven: 0\n};\n\nP45.armDemoLift = function(){\n  P45.demoLiftPending = 1;\n  P45.showOnLift = 0;\n  P45.demoGiven = 0;\n};\n\nP45.tick = function(){\n  const sb = (typeof S !== 'undefined' && S[1]) ? S[1] : null;\n  const ridingUpB = !!(typeof rid !== 'undefined' && rid && sb && rid === sb && sb.ls === 3);\n\n  if (P45.demoLiftPending && ridingUpB){\n    P45.demoLiftPending = 0;\n    P45.showOnLift = 1;\n    P45.demoGiven = 1;\n    if (typeof XH !== 'undefined') XH.on = 1;\n    if (window.WPX && typeof WPX.demoEquipShotgun === 'function'){\n      WPX.demoEquipShotgun();\n    }\n  } else if (P45.showOnLift && !ridingUpB){\n    P45.showOnLift = 0;\n  }\n};\n})();</script>"
+    },
+    {
+      "op": "regex",
+      "pattern": "\\/\\* PASS 3: Realistic thick aqua-green[\\s\\S]*?(?=\\/\\* PASS 4: Cut out ALL hole interiors LAST)",
+      "flags": "",
+      "with": "if (holes.length){\n    /* No 2D hole outline border; 3D glass thickness slab renders the edge */\n    "
+    },
+    {
+      "op": "replace",
+      "find": "const silverMetal = new T.MeshStandardMaterial({ color: 0xd4dce6, metalness: 0.94, roughness: 0.18 });",
+      "with": "const silverMetal = new T.MeshStandardMaterial({ color: 0xe8b93a, metalness: 0.96, roughness: 0.18, emissive: 0x2a1b00, emissiveIntensity: 0.22 });"
+    },
+    {
+      "op": "replace",
+      "find": "const receiverMat = new T.MeshStandardMaterial({ color: 0xc2ccd8, metalness: 0.92, roughness: 0.22 });",
+      "with": "const receiverMat = new T.MeshStandardMaterial({ color: 0x111317, metalness: 0.62, roughness: 0.36 });"
+    },
+    {
+      "op": "replace",
+      "find": "const chromeMat = new T.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.96, roughness: 0.12 });",
+      "with": "const chromeMat = new T.MeshStandardMaterial({ color: 0xffd257, metalness: 0.98, roughness: 0.12, emissive: 0x3b2600, emissiveIntensity: 0.28 });"
+    },
+    {
+      "op": "replace",
+      "find": "X.set=eqp;",
+      "with": "X.demoEquipShotgun=function(){\n  if(typeof XH!=='undefined')XH.on=1;\n  eqp(2);\n  const w=ST.w[2];\n  if(w){\n    w.ammoType='buckshot';\n    if(w.setMag)w.setMag(12);\n    if(w.setLaserColor)w.setLaserColor('green');\n    if(w.setLaser)w.setLaser(true);\n    w.rl=0;w.rlDone=true;\n  }\n  try{if(typeof sfxFile==='function')sfxFile('reload.mp3');}catch(e){}\n  try{if(typeof invDraw==='function')invDraw();}catch(e){}\n  try{if(typeof redraw==='function')redraw();}catch(e){}\n};\nX.cycleView=function(){\n  if(ST.view===0&&ST.side>0){ST.view=1;ST.side=1;tip('VIEW: AIM',1100);}\n  else if(ST.view===1){ST.view=0;ST.side=-1;tip('VIEW: LEFT SHOULDER',1100);}\n  else if(ST.view===0&&ST.side<0){ST.view=2;ST.side=1;tip('VIEW: TOP',1100);}\n  else{ST.view=0;ST.side=1;tip('VIEW: RIGHT SHOULDER',1100);}\n  return{view:ST.view,side:ST.side};\n};\nX.set=eqp;"
+    },
+    {
+      "op": "replace",
+      "find": "hidT=(!W||!go||PGS||HID||rid||CR.on||CR.k>.05||(window.CLB&&CLB.busy()))?1:0",
+      "with": "hidT=(!W||!go||PGS||HID||(rid&&!(window.P45&&P45.showOnLift))||CR.on||CR.k>.05||(window.CLB&&CLB.busy()))?1:0"
+    },
+    {
+      "op": "replace",
+      "find": "wam.style.cssText='position:fixed;z-index:2;pointer-events:none;display:none;",
+      "with": "wam.style.cssText='position:fixed;z-index:2;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;padding:4px 6px;margin:-4px -6px;display:none;"
+    },
+    {
+      "op": "replace",
+      "find": "document.body.appendChild(wam);",
+      "with": "document.body.appendChild(wam);\n(function(){\n  let lastT=0;\n  const stop=e=>{e.stopPropagation();};\n  const goView=e=>{\n    e.stopPropagation();\n    const nowMs=Date.now();\n    if(nowMs-lastT<180)return;\n    lastT=nowMs;\n    if(X.cycleView)X.cycleView();\n  };\n  wam.setAttribute('title','Click to cycle weapon view');\n  wam.addEventListener('pointerdown',stop);\n  wam.addEventListener('mousedown',stop);\n  wam.addEventListener('touchstart',stop,{passive:true});\n  wam.addEventListener('touchend',e=>{e.preventDefault();goView(e);},{passive:false});\n  wam.addEventListener('click',goView);\n})();"
+    },
+    {
+      "op": "replace",
+      "find": "if(window.P34&&typeof P34.triggerVice==='function')P34.triggerVice();\n      P41.setHoloMode(true);",
+      "with": "if(window.P34&&typeof P34.triggerVice==='function')P34.triggerVice();\n      P41.setHoloMode(true);\n      if(window.P45&&P45.armDemoLift)P45.armDemoLift();"
+    },
+    {
+      "op": "replace",
+      "find": "if(window.P43)P43.tick(dt);",
+      "with": "if(window.P43)P43.tick(dt);if(window.P45)P45.tick(dt);"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "format": "hexagon-patch/1",
+  "title": "Keep Room B /vice Hologram Menu Background Transparent Like Default Hologram",
+  "requires": [
+    40
+  ],
+  "ops": [
+    {
+      "op": "replace",
+      "find": "x.fillStyle=tv?'#02060a':'rgba(0,25,35,.3)';",
+      "with": "x.fillStyle=(kind=='h'||!tv)?'rgba(0,25,35,.3)':'#02060a';"
+    }
+  ]
+}
