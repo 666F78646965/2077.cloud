@@ -1,0 +1,25 @@
+{
+  "format": "hexagon-patch/1",
+  "id": 50,
+  "title": "Use img/ifruit.webp instead of img/ifruit.png on the Mac Mini lid overlay",
+  "requires": [
+    49
+  ],
+  "ops": [
+    {
+      "op": "replace",
+      "find": "new T.TextureLoader().load('img/ifruit.png', t => {",
+      "with": "new T.TextureLoader().load('img/ifruit.webp', t => {"
+    },
+    {
+      "op": "replace",
+      "find": "/* Transparent img/ifruit.png logo overlay centered above the iFruit wordmark */",
+      "with": "/* Transparent img/ifruit.webp logo overlay centered above the iFruit wordmark */"
+    },
+    {
+      "op": "replace",
+      "find": "/* Clean iFruit wordmark only (logo image loaded from img/ifruit.png with alpha transparency) */",
+      "with": "/* Clean iFruit wordmark only (logo image loaded from img/ifruit.webp with alpha transparency) */"
+    }
+  ]
+}

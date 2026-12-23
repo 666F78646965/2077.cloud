@@ -1,0 +1,55 @@
+{
+  "format": "hexagon-patch/1",
+  "id": 49,
+  "title": "Replace drawn Mac Mini fruit with transparent img/ifruit.png keeping only iFruit text, align RGB gamer keyboard wave and hitbox onto the real keyboard instead of monitor stand base",
+  "requires": [
+    48
+  ],
+  "ops": [
+    {
+      "op": "replace",
+      "find": "  /* GTA V iFruit-inspired stylized glossy fruit silhouette */\n  x.save();\n  x.translate(128, 134);\n  /* Main rounded fruit body */\n  x.fillStyle = '#181c24';\n  x.beginPath();\n  x.ellipse(0, 12, 54, 48, 0, 0, Math.PI * 2);\n  x.fill();\n  /* Glossy highlight */\n  x.fillStyle = 'rgba(255,255,255,0.16)';\n  x.beginPath();\n  x.ellipse(-18, -4, 15, 22, -0.35, 0, Math.PI * 2);\n  x.fill();\n  /* Two playful cherry/lobe base bumps */\n  x.fillStyle = '#181c24';\n  x.beginPath();\n  x.arc(-20, 42, 22, 0, Math.PI * 2);\n  x.arc(20, 42, 22, 0, Math.PI * 2);\n  x.fill();\n  /* Right bite cutout matching body background */\n  x.fillStyle = '#cfd4dc';\n  x.beginPath();\n  x.arc(54, 8, 22, 0, Math.PI * 2);\n  x.fill();\n  /* Curved stem */\n  x.strokeStyle = '#181c24';\n  x.lineWidth = 10;\n  x.lineCap = 'round';\n  x.beginPath();\n  x.moveTo(0, -34);\n  x.quadraticCurveTo(6, -64, 24, -74);\n  x.stroke();\n  /* Angled leaf */\n  x.fillStyle = '#181c24';\n  x.beginPath();\n  x.ellipse(-20, -54, 22, 10, 0.45, 0, Math.PI * 2);\n  x.fill();\n  /* Subtle brand wordmark */\n  x.fillStyle = '#202632';\n  x.font = 'bold 20px Arial,Helvetica,sans-serif';\n  x.textAlign = 'center';\n  x.fillText('iFruit', 0, 92);\n  x.restore();\n",
+      "with": "  /* Clean iFruit wordmark only (logo image loaded from img/ifruit.png with alpha transparency) */\n  x.save();\n  x.fillStyle = '#202632';\n  x.font = 'bold 26px Arial,Helvetica,sans-serif';\n  x.textAlign = 'center';\n  x.textBaseline = 'middle';\n  x.fillText('iFruit', 128, 214);\n  x.restore();\n"
+    },
+    {
+      "op": "insert_after",
+      "find": "  mg.add(lid);",
+      "text": "\n  /* Transparent img/ifruit.png logo overlay centered above the iFruit wordmark */\n  const ifMat = new T.MeshBasicMaterial({\n    transparent: true,\n    opacity: 0,\n    depthWrite: false,\n    alphaTest: 0.02,\n    polygonOffset: true,\n    polygonOffsetFactor: -1\n  });\n  const ifMesh = new T.Mesh(new T.PlaneGeometry(0.24, 0.24), ifMat);\n  ifMesh.rotation.x = -Math.PI / 2;\n  ifMesh.position.set(0, 0.0905, -0.028);\n  ifMesh.userData = { nc: 1, p49IFruit: 1 };\n  mg.add(ifMesh);\n  P46._ifruitMat = ifMat;\n  P46._ifruitMesh = ifMesh;\n  try {\n    new T.TextureLoader().load('img/ifruit.png', t => {\n      if (t){\n        t.minFilter = T.LinearFilter;\n        t.magFilter = T.LinearFilter;\n        ifMat.map = t;\n        ifMat.opacity = 1;\n        ifMat.needsUpdate = true;\n        if (t.image && t.image.width && t.image.height){\n          const asp = t.image.width / t.image.height;\n          if (asp >= 1){ ifMesh.scale.set(1, 1 / asp, 1); }\n          else { ifMesh.scale.set(asp, 1, 1); }\n        }\n      }\n    });\n  } catch (e) {}\n"
+    },
+    {
+      "op": "replace",
+      "find": "if (!hasT() || !url || !P46._lidMat) return false;",
+      "with": "if (!hasT() || !url || (!P46._ifruitMat && !P46._lidMat)) return false;"
+    },
+    {
+      "op": "replace",
+      "find": "      P46._lidMat.map = t;\n      P46._lidMat.needsUpdate = true;",
+      "with": "      const tm = P46._ifruitMat || P46._lidMat;\n      tm.map = t;\n      tm.opacity = 1;\n      tm.transparent = true;\n      tm.needsUpdate = true;\n      if (P46._ifruitMesh && t.image && t.image.width && t.image.height){\n        const asp = t.image.width / t.image.height;\n        if (asp >= 1) P46._ifruitMesh.scale.set(1, 1 / asp, 1);\n        else P46._ifruitMesh.scale.set(asp, 1, 1);\n      }"
+    },
+    {
+      "op": "replace",
+      "find": "  const W = 512, H = 256;",
+      "with": "  const W = 512, H = 160;"
+    },
+    {
+      "op": "replace",
+      "find": "  const mesh = new T.Mesh(new T.PlaneGeometry(0.58, 0.32), mat);",
+      "with": "  const mesh = new T.Mesh(new T.PlaneGeometry(0.60, 0.185), mat);"
+    },
+    {
+      "op": "replace",
+      "find": "  mesh.position.set((typeof cu === 'number' ? cu : 36.9), (typeof fy === 'number' ? fy : 2.2) + 0.788, -3.4);",
+      "with": "  mesh.position.set(36.5, (typeof fy === 'number' ? fy : 2.2) + 0.782, -3.75);"
+    },
+    {
+      "op": "replace",
+      "find": "    const kbHit = new T.Mesh(new T.BoxGeometry(0.76, 0.16, 0.46), hitMat);\n    kbHit.position.set(36.9, 2.98, -3.4);",
+      "with": "    const kbHit = new T.Mesh(new T.BoxGeometry(0.68, 0.14, 0.26), hitMat);\n    kbHit.position.set(36.5, 2.98, -3.75);"
+    },
+    {
+      "op": "replace",
+      "find": "    const msHit = new T.Mesh(new T.BoxGeometry(0.70, 0.14, 0.30), hitMat);\n    msHit.position.set(36.5, 2.98, -3.75);",
+      "with": "    const msHit = new T.Mesh(new T.BoxGeometry(0.64, 0.12, 0.36), hitMat);\n    msHit.position.set(36.9, 2.98, -3.4);"
+    }
+  ]
+}
