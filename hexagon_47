@@ -1,0 +1,60 @@
+{
+  "format": "hexagon-patch/1",
+  "id": 47,
+  "title": "Fix security monitor hitbox alignment and add keyboard/mouse click hitboxes, relocate pause weapon view buttons away from SD card and player name, expose setIFruitLogo helper for custom SVG/PNG",
+  "requires": [
+    46
+  ],
+  "ops": [
+    {
+      "op": "replace",
+      "find": "#p46vw{position:absolute;right:max(24px,env(safe-area-inset-right));top:max(20px,env(safe-area-inset-top));display:flex;flex-direction:column;align-items:flex-end;gap:6px;z-index:5;font-family:ui-monospace,Menlo,Consolas,monospace;pointer-events:auto}",
+      "with": "#p46vw{position:absolute;left:max(24px,env(safe-area-inset-left));top:calc(max(20px,env(safe-area-inset-top)) + 104px);display:flex;flex-direction:column;align-items:flex-start;gap:5px;z-index:5;font-family:ui-monospace,Menlo,Consolas,monospace;pointer-events:auto}"
+    },
+    {
+      "op": "replace",
+      "find": "#p46vw .p46r{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}",
+      "with": "#p46vw .p46r{display:flex;flex-direction:column;gap:5px;align-items:flex-start}"
+    },
+    {
+      "op": "replace",
+      "find": "#p46vw button{padding:6px 10px;border:1px solid #88ffff88;background:#07141cb8;color:#8ff;font:bold 10px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;cursor:pointer;user-select:none}",
+      "with": "#p46vw button{min-width:136px;text-align:left;padding:6px 10px;border:1px solid #88ffff88;background:#07141cb8;color:#8ff;font:bold 10px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em;cursor:pointer;user-select:none}"
+    },
+    {
+      "op": "replace",
+      "find": "new T.BoxGeometry(1.52, 0.50, 0.42),",
+      "with": "new T.BoxGeometry(1.58, 0.58, 0.34),"
+    },
+    {
+      "op": "replace",
+      "find": "scrHit.position.set(0, 0, -1.55);",
+      "with": "scrHit.position.set(0, 0, -0.04);"
+    },
+    {
+      "op": "replace",
+      "find": "P46._scrPx = scrHit;\n  }",
+      "with": "P46._scrPx = scrHit;\n  }\n  if (P46._deskGrp && !P46._kbPx){\n    const hitMat = new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false });\n    const kbHit = new T.Mesh(new T.BoxGeometry(0.76, 0.16, 0.46), hitMat);\n    kbHit.position.set(36.9, 2.98, -3.4);\n    kbHit.userData = { nc: 1, p46Kb: 1 };\n    P46._deskGrp.add(kbHit);\n    P46._kbPx = kbHit;\n    const msHit = new T.Mesh(new T.BoxGeometry(0.70, 0.14, 0.30), hitMat);\n    msHit.position.set(36.5, 2.98, -3.75);\n    msHit.userData = { nc: 1, p46Mouse: 1 };\n    P46._deskGrp.add(msHit);\n    P46._mousePx = msHit;\n  }"
+    },
+    {
+      "op": "replace",
+      "find": "  if (P46._scrPx && scrOn && (!window.DSKS || !DSKS.SW || DSKS.SW.visible)){\n    const hs = rc.intersectObject(P46._scrPx, false)[0];\n    if (hs && hs.distance < 4.4 && (typeof lineOk !== 'function' || lineOk(hs))){\n      P46._hk = 'secscr';\n    }\n  }",
+      "with": "  if (scrOn && (!window.DSKS || !DSKS.SW || DSKS.SW.visible)){\n    const targets = [];\n    if (P46._scrPx) targets.push(P46._scrPx);\n    if (window.DSKS && DSKS.SW && DSKS.SW.children && DSKS.SW.children[0]) targets.push(DSKS.SW.children[0]);\n    if (P46._kbPx) targets.push(P46._kbPx);\n    if (P46._mousePx) targets.push(P46._mousePx);\n    if (targets.length){\n      const hs = rc.intersectObjects(targets, false)[0];\n      if (hs && hs.distance < 4.8 && (typeof lineOk !== 'function' || lineOk(hs))){\n        P46._hk = 'secscr';\n      }\n    }\n  }"
+    },
+    {
+      "op": "replace",
+      "find": "    if (P46._hk === 'secscr' || P46._hk === 'macusb'){\n      P46.act();\n    }",
+      "with": "    if (!P46._hk) P46.aim();\n    if (P46._hk === 'secscr' || P46._hk === 'macusb'){\n      P46.act();\n    }"
+    },
+    {
+      "op": "replace",
+      "find": "  const topMat = logoTex\n    ? new T.MeshStandardMaterial({ map: logoTex, roughness: 0.26, metalness: 0.65, envMapIntensity: 1.15 })\n    : alumMat;\n  const lid = new T.Mesh(new T.PlaneGeometry(0.40, 0.40), topMat);",
+      "with": "  const topMat = logoTex\n    ? new T.MeshStandardMaterial({ map: logoTex, roughness: 0.26, metalness: 0.65, envMapIntensity: 1.15 })\n    : alumMat;\n  P46._lidMat = topMat;\n  const lid = new T.Mesh(new T.PlaneGeometry(0.40, 0.40), topMat);"
+    },
+    {
+      "op": "insert_before",
+      "find": "P46.ensureSv = function(){",
+      "text": "P46.setIFruitLogo = function(url){\n  if (!hasT() || !url || !P46._lidMat) return false;\n  try {\n    new T.TextureLoader().load(url, t => {\n      t.minFilter = T.LinearFilter;\n      t.magFilter = T.LinearFilter;\n      P46._lidMat.map = t;\n      P46._lidMat.needsUpdate = true;\n    });\n    return true;\n  } catch (e) { return false; }\n};\n"
+    }
+  ]
+}
