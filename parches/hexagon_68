@@ -1,0 +1,15 @@
+{
+  "format": "hexagon-patch/1",
+  "name": "hexagon_68",
+  "title": "Rotate RGB gaming keyboard on security desk 180 degrees so space bar faces the player",
+  "requires": [
+    67
+  ],
+  "ops": [
+    {
+      "op": "replace",
+      "find": "  mesh.rotation.x = -Math.PI / 2;\n  mesh.position.set(36.5, (typeof fy === 'number' ? fy : 2.2) + 0.782, -3.75);",
+      "with": "  mesh.rotation.set(-Math.PI / 2, 0, Math.PI);\n  mesh.position.set(36.5, (typeof fy === 'number' ? fy : 2.2) + 0.782, -3.75);"
+    }
+  ]
+}

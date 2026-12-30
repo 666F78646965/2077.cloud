@@ -1,0 +1,49 @@
+{
+  "format": "hexagon-patch/1",
+  "name": "hexagon_69",
+  "title": "Set palette color cycles to 7 min per color (1 min fade-in, 5 min static hold, 1 min fade-out)",
+  "requires": [
+    68
+  ],
+  "ops": [
+    {
+      "op": "replace",
+      "find": "function vcol(o,t){const n=VT.length,u=(((t/6)%n)+n)%n,i=Math.floor(u),f=u-i;return o.copy(VC[VT[i]]).lerp(VC[VT[(i+1)%n]],f*f*(3-2*f))}",
+      "with": "function vcol(o,t){const n=VT.length;if(window.P69&&P69.evalCycle){const c=P69.evalCycle(t+P69.START_OFFSET,n);return o.copy(VC[VT[c.a]]).lerp(VC[VT[c.b]],c.t)}const u=(((t/6)%n)+n)%n,i=Math.floor(u),f=u-i;return o.copy(VC[VT[i]]).lerp(VC[VT[(i+1)%n]],f*f*(3-2*f))}"
+    },
+    {
+      "op": "replace",
+      "find": "vcol(c1,HZ.t);u.uC.value.copy(CY).lerp(c1,ks);",
+      "with": "vcol(c1,HZ.s);u.uC.value.copy(CY).lerp(c1,ks);"
+    },
+    {
+      "op": "replace",
+      "find": "for(let j=0;j<6;j++){vcol(c2,HZ.t+j*1.6);",
+      "with": "for(let j=0;j<6;j++){vcol(c2,HZ.s+j*1.6);"
+    },
+    {
+      "op": "replace",
+      "find": "vcol(c1,HZ.t+3);",
+      "with": "vcol(c1,HZ.s+3);"
+    },
+    {
+      "op": "replace",
+      "find": "vcol(c1,HZ.t+6);",
+      "with": "vcol(c1,HZ.s+6);"
+    },
+    {
+      "op": "replace",
+      "find": "CYC=220,SA0=2.498,",
+      "with": "CYC=420,SA0=2.498,"
+    },
+    {
+      "op": "replace",
+      "find": "n=TH.length,a=TH[w%n],b=TH[(w+1)%n],t=sst(.4,.6,f);",
+      "with": "n=TH.length,_p69=window.P69&&P69.evalCycle?P69.evalCycle(HZ.s+P69.START_OFFSET,n):{a:w%n,b:(w+1)%n,t:sst(.4,.6,f)},a=TH[_p69.a],b=TH[_p69.b],t=_p69.t;"
+    },
+    {
+      "op": "append_body",
+      "text": "<script id=\"p69\">(function(){\n'use strict';\n/* =====================================================================\n   BIGSHELL PATCH 69 - 7-Minute Palette Color Cycle Timing\n   - Every color in the Vice neon palette (VC/VT via vcol) and every sky\n     theme in TH (via skyTick) runs on a strict real-time 420s (7 min)\n     slot per color:\n       * 60s (1 min)  : smooth transition IN  from previous color\n       * 300s (5 min) : 100% static active color hold\n       * 60s (1 min)  : smooth transition OUT to next color\n   - Driven by real clock seconds (HZ.s) rather than beat-sped HZ.t so\n     timing is exact even when music plays (beat pulse on intensity is\n     preserved).\n   - C0 + C1 continuous across every slot boundary (smoothstep midpoint\n     handoff at t=0 / t=420s, zero slope entering/leaving the 5 min hold).\n   - START_OFFSET=60s starts HZ.s=0 cleanly on color/theme 0 static hold.\n   ===================================================================== */\n\nif (window.P69) return;\n\nconst IN_SEC = 60;\nconst HOLD_SEC = 300;\nconst OUT_SEC = 60;\nconst SLOT_SEC = IN_SEC + HOLD_SEC + OUT_SEC; // 420s = 7 minutes per color\nconst START_OFFSET = IN_SEC; // start t=0 cleanly at start of color 0's 5-min hold\n\nfunction smoothstep01(x){\n  const v = x < 0 ? 0 : (x > 1 ? 1 : x);\n  return v * v * (3 - 2 * v);\n}\n\nfunction modPos(x, m){\n  const r = x % m;\n  return r < 0 ? r + m : r;\n}\n\nconst P69 = window.P69 = {\n  IN_SEC,\n  HOLD_SEC,\n  OUT_SEC,\n  SLOT_SEC,\n  START_OFFSET,\n  evalCycle(tSec, len){\n    const n = (len && len > 0) ? Math.floor(len) : 1;\n    const total = SLOT_SEC * n;\n    const pos = modPos(Number(tSec) || 0, total);\n    const idx = Math.floor(pos / SLOT_SEC);\n    const slotT = pos - idx * SLOT_SEC;\n    if (n === 1){\n      return { a: 0, b: 0, t: 0, phase: 'hold', idx: 0, slotT };\n    }\n    const prev = (idx - 1 + n) % n;\n    const next = (idx + 1) % n;\n    if (slotT < IN_SEC){\n      // 1-minute fade IN: smoothstep(0.5 -> 1.0) from prev midpoint to idx\n      const u = 0.5 + 0.5 * (slotT / IN_SEC);\n      return { a: prev, b: idx, t: smoothstep01(u), phase: 'in', idx, slotT };\n    }\n    if (slotT < IN_SEC + HOLD_SEC){\n      // 5-minute static hold on idx\n      return { a: idx, b: idx, t: 0, phase: 'hold', idx, slotT };\n    }\n    // 1-minute fade OUT: smoothstep(0.0 -> 0.5) from idx to next midpoint\n    const u = 0.5 * ((slotT - IN_SEC - HOLD_SEC) / OUT_SEC);\n    return { a: idx, b: next, t: smoothstep01(u), phase: 'out', idx, slotT };\n  }\n};\n})();</script>"
+    }
+  ]
+}
